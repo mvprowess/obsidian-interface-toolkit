@@ -4,6 +4,12 @@
 
 ## ✏️ Planned Changes
 
+- [ ] Publish 0.1.0 on GitHub: push `master`, confirm that the Testing workflow passes on GitHub including the `e2e` job, push the tag `0.1.0`, then review and publish the draft release the Release workflow creates.
+- [ ] Submit the plugin to the Obsidian community directory, after a published GitHub release, following the [submission requirements][submit] through a pull request to [`obsidianmd/obsidian-releases`][obsidian_releases]. Before submitting:
+  - [ ] Check again that the `id` `interface-toolkit` and the name Interface Toolkit are not taken in `community-plugins.json`.
+  - [ ] Settle `minAppVersion` (see Unverified), since the directory offers each version only to Obsidian releases at or above it.
+  - [ ] Be ready to explain the undocumented internals the plugin uses (see `docs/ARCHITECTURE.md`); reviewers may ask about them.
+
 ## 🔍 Unverified
 
 - [ ] The folder context menu on mobile, where the file explorer opens menus as sheets. The headless checks open it on desktop only.
@@ -31,3 +37,8 @@ Behavior that is implemented but has not been checked in a real Obsidian install
 
 - [Obsidian plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines)
 - [Obsidian developer policies](https://docs.obsidian.md/Developer+policies)
+
+<!-- Third-party -->
+
+[submit]: https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin
+[obsidian_releases]: https://github.com/obsidianmd/obsidian-releases
