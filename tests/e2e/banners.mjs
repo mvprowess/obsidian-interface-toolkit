@@ -27,7 +27,7 @@ const HELPERS = `
 		};
 	};
 	const open = async (path, mode) => {
-		const leaf = app.workspace.getMostRecentLeaf();
+		const leaf = app.workspace.getLeaf(false);
 		await leaf.openFile(app.vault.getFileByPath(path), mode ? { state: { mode } } : undefined);
 		await settle();
 		return info(leaf);
@@ -176,7 +176,7 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 		}
 
 		r = await step(`
-			const leaf = app.workspace.getMostRecentLeaf();
+			const leaf = app.workspace.getLeaf(false);
 			const file = app.vault.getFileByPath('Live edit.md');
 			await leaf.openFile(file);
 			await settle();
@@ -211,7 +211,7 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 		check('renaming a mapped folder updates the mapping', r.moved.image === 'Assets/work.png' && r.folders.includes('Areas/Job'), JSON.stringify(r));
 
 		r = await step(`
-			const leaf = app.workspace.getMostRecentLeaf();
+			const leaf = app.workspace.getLeaf(false);
 			const shown = await open('Areas/Job/Work note.md');
 			await app.vault.delete(app.vault.getFileByPath('Assets/work.png'));
 			await settle(800);
@@ -219,7 +219,7 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 		check('deleting the shown image removes the banner', r.shown.count === 1 && r.after.count === 0, JSON.stringify(r));
 
 		r = await step(`
-			const leaf = app.workspace.getMostRecentLeaf();
+			const leaf = app.workspace.getLeaf(false);
 			const waiting = await open('Areas/Missing image.md');
 			await app.vault.createBinary('missing.png', await app.vault.adapter.readBinary('Assets/root.png'));
 			await settle(800);
@@ -228,7 +228,7 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 
 		r = await step(`
 			const plugin = app.plugins.plugins['interface-toolkit'];
-			const leaf = app.workspace.getMostRecentLeaf();
+			const leaf = app.workspace.getLeaf(false);
 			const initial = await open('Areas/In area.md');
 			plugin.settings.banners.height = 120;
 			plugin.settings.banners.fade = false;
@@ -242,6 +242,146 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 			plugin.applyModules();
 			return { initial, changed };`);
 		check('height and fade changes apply to open banners', r.initial.height === 240 && r.changed.height === 120 && r.changed.faded === false, JSON.stringify(r));
+
+		r = await step(`
+			const plugin = app.plugins.plugins['interface-toolkit'];
+			const leaf = app.workspace.getLeaf(false);
+			const measure = () => {
+				const view = leaf.view;
+				const banner = view.containerEl.querySelector('.interface-toolkit-banner');
+				if (banner === null) throw new Error('no banner: ' + JSON.stringify({ file: view.file?.path, mode: view.getMode(), logs: [...document.querySelectorAll('.interface-toolkit-banner')].length }));
+				const pane = view.getMode() === 'preview' ? view.previewMode.containerEl.querySelector('.markdown-preview-view') : view.containerEl.querySelector('.cm-scroller');
+				const b = banner.getBoundingClientRect(), p = pane.getBoundingClientRect();
+				const scrollbar = pane.offsetWidth - pane.clientWidth;
+				return {
+					mode: view.getMode(),
+					// Full width: from the pane's left edge to its right edge, less a scrollbar.
+					spans: Math.abs(b.left - p.left) <= 1 && Math.abs(b.right - (p.right - scrollbar)) <= 1,
+					top: Math.round(b.top - p.top),
+					// In the text column: the same left edge and width as the inline title.
+					alignsTitle: (() => { const t = view.inlineTitleEl.getBoundingClientRect(); return Math.abs(b.left - t.left) <= 1 && Math.abs(b.width - t.width) <= 1; })(),
+					beforeTitle: banner.nextElementSibling === view.inlineTitleEl,
+				};
+			};
+			const setFullWidth = async (on) => {
+				plugin.settings.banners.fullWidth = on;
+				await plugin.saveSettings();
+				plugin.applyModules();
+				await settle();
+			};
+			await open('Areas/In area.md', 'source');
+			await setFullWidth(true);
+			const live = measure();
+			// Line 6 is the note's body text.
+			leaf.view.editor.replaceRange('typed ', { line: 6, ch: 0 });
+			await settle();
+			const typed = leaf.view.editor.getLine(6).startsWith('typed ');
+			await setMode(leaf, 'preview');
+			const reading = measure();
+			await setFullWidth(false);
+			const narrowReading = measure();
+			await setMode(leaf, 'source');
+			const narrowLive = measure();
+			return { live, typed, reading, narrowReading, narrowLive };`);
+		check('full width spans the pane in Live Preview', r.live.spans && r.live.beforeTitle, JSON.stringify(r.live));
+		check('full width spans the pane in reading view', r.reading.spans && r.reading.beforeTitle, JSON.stringify(r.reading));
+		check('full width reaches the top of the pane on desktop', mobile || (r.live.top === 0 && r.reading.top === 0), JSON.stringify([r.live.top, r.reading.top]));
+		check('editing still works with a full-width banner', r.typed, JSON.stringify(r));
+		check('turning full width off returns to the text column', !r.narrowLive.spans && !r.narrowReading.spans, JSON.stringify([r.narrowLive, r.narrowReading]));
+		check('in the text column the banner lines up with the inline title in both modes', r.narrowLive.alignsTitle && r.narrowReading.alignsTitle, JSON.stringify([r.narrowLive, r.narrowReading]));
+		if (!mobile) {
+			r = await step(`
+				const plugin = app.plugins.plugins['interface-toolkit'];
+				plugin.settings.banners.fullWidth = true; await plugin.saveSettings(); plugin.applyModules();
+				await open('Areas/In area.md', 'source');
+				return true;`);
+			await shot('full-width');
+			await step(`
+				const plugin = app.plugins.plugins['interface-toolkit'];
+				plugin.settings.banners.fullWidth = false; await plugin.saveSettings(); plugin.applyModules();
+				return true;`);
+		}
+
+		if (!mobile) {
+			// The folder context menu, used as a person would: right-click the
+			// folder in the file explorer, pick the item, search, press Enter.
+			r = await step(`
+				const plugin = app.plugins.plugins['interface-toolkit'];
+				const explorer = app.workspace.getLeavesOfType('file-explorer')[0];
+				app.workspace.revealLeaf(explorer);
+				await settle();
+				explorer.view.revealInFolder(app.vault.getAbstractFileByPath('Projects/Old/Old note.md'));
+				await settle();
+				// Obsidian opens the picker in the last focused window. A person's
+				// right-click focuses the main window; headless, Obsidian's hidden
+				// settings window can hold that slot, so focus the main window first.
+				const menuFor = async (path) => {
+					window.dispatchEvent(new FocusEvent('focus'));
+					document.body.click();
+					await settle(200);
+					const el = document.querySelector('.nav-folder-title[data-path="' + path + '"]');
+					const rect = el.getBoundingClientRect();
+					el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: rect.left + 5, clientY: rect.top + 5 }));
+					await settle(300);
+					return [...document.querySelectorAll('.menu .menu-item')].map((item) => ({ item, title: item.querySelector('.menu-item-title')?.textContent }));
+				};
+				const pick = async (query) => {
+					const input = document.querySelector('.prompt .prompt-input');
+					input.value = query;
+					input.dispatchEvent(new Event('input'));
+					await settle(300);
+					input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+					await settle();
+				};
+				const titles = (items) => items.map((i) => i.title).filter((t) => /banner/i.test(t));
+				const leaf = app.workspace.getLeaf(false);
+				await leaf.openFile(app.vault.getFileByPath('Projects/Old/Old note.md'));
+				await settle();
+				const unmappedBefore = info(leaf);
+
+				let items = await menuFor('Projects/Old');
+				const unmapped = titles(items);
+				items.find((i) => i.title === 'Set banner').item.click();
+				await settle(300);
+				const placeholder = document.querySelector('.prompt .prompt-input')?.placeholder;
+				await pick('root.png');
+				const afterSet = info(leaf);
+				const mapping = plugin.settings.banners.folders.find((f) => f.folder === 'Projects/Old');
+
+				items = await menuFor('Projects/Old');
+				const mapped = titles(items);
+				items.find((i) => i.title === 'Change banner').item.click();
+				await settle(300);
+				await pick('areas-renamed');
+				const afterChange = info(leaf);
+
+				items = await menuFor('Projects/Old');
+				items.find((i) => i.title === 'Remove banner').item.click();
+				await settle();
+				const afterRemove = info(leaf);
+				const remaining = plugin.settings.banners.folders.filter((f) => f.folder === 'Projects/Old').length;
+
+				const fileItems = titles(await (async () => {
+					window.dispatchEvent(new FocusEvent('focus'));
+					document.body.click();
+					await settle(200);
+					const el = document.querySelector('.nav-file-title[data-path="Projects/Old/Old note.md"]');
+					const rect = el.getBoundingClientRect();
+					el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: rect.left + 5, clientY: rect.top + 5 }));
+					await settle(300);
+					return [...document.querySelectorAll('.menu .menu-item')].map((item) => ({ item, title: item.querySelector('.menu-item-title')?.textContent }));
+				})());
+				document.body.click();
+				const saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/plugins/interface-toolkit/data.json'));
+				return { unmappedBefore, unmapped, placeholder, afterSet, mapping, mapped, afterChange, afterRemove, remaining, fileItems, savedHasOld: saved.banners.folders.some((f) => f.folder === 'Projects/Old') };`);
+			check('a folder without a banner offers "Set banner" only', JSON.stringify(r.unmapped) === '["Set banner"]', JSON.stringify(r.unmapped));
+			check('the picker names the folder', r.placeholder === 'Banner image for Old', String(r.placeholder));
+			check('setting a folder banner adds an inheriting mapping and shows it', r.unmappedBefore.count === 0 && r.afterSet.image === 'Assets/root.png' && r.mapping?.includeSubfolders === true, JSON.stringify([r.afterSet, r.mapping]));
+			check('a folder with a banner offers "Change banner" and "Remove banner"', JSON.stringify(r.mapped) === '["Change banner","Remove banner"]', JSON.stringify(r.mapped));
+			check('changing a folder banner shows the new image', r.afterChange.image === 'Assets/areas-renamed.png', JSON.stringify(r.afterChange));
+			check('removing a folder banner removes the mapping and the banner', r.afterRemove.count === 0 && r.remaining === 0 && !r.savedHasOld, JSON.stringify(r));
+			check('notes get no banner menu items', r.fileItems.length === 0, JSON.stringify(r.fileItems));
+		}
 
 		r = await step(`
 			const plugin = () => app.plugins.plugins['interface-toolkit'];
@@ -295,8 +435,10 @@ export async function run({ binary, check, theme, mobile, screenshot }) {
 
 	const after = snapshot();
 	const changed = Object.keys(before).filter((p) => before[p] !== after[p]);
-	// Live edit.md is edited on purpose; Obsidian rewrites the link in
-	// Wikilink override.md when the image it points to is renamed.
-	check('no note changed except deliberate edits and Obsidian link updates', changed.every((p) => ['Live edit.md', 'Areas/Wikilink override.md'].includes(p)), changed.join(', '));
+	// Live edit.md and In area.md (the typing check) are edited on purpose;
+	// Obsidian rewrites the link in Wikilink override.md when the image it
+	// points to is renamed.
+	const expected = ['Live edit.md', 'Areas/In area.md', 'Areas/Wikilink override.md'];
+	check('no note changed except deliberate edits and Obsidian link updates', changed.every((p) => expected.includes(p)), changed.join(', '));
 	writeFileSync(join(vault, '..', 'settings-after.json'), readFileSync(join(vault, '.obsidian/plugins/interface-toolkit/data.json')));
 }

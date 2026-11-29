@@ -130,12 +130,14 @@ export function makeVault(name, files, { theme = null, data = null, app = null }
  * app window and returns its JSON-serializable result, plus raw `send`,
  * captured console `logs` and `close`.
  */
-export async function launch(binary, profile, { port = 9333, mobile = false } = {}) {
+export async function launch(binary, profile, { mobile = false } = {}) {
 	const env = { ...process.env };
 	// Lets a system without libnss3 point at locally unpacked libraries.
 	if (process.env.OBSIDIAN_LD_LIBRARY_PATH) {
 		env.LD_LIBRARY_PATH = [process.env.OBSIDIAN_LD_LIBRARY_PATH, env.LD_LIBRARY_PATH].filter(Boolean).join(':');
 	}
+	// A restart reuses the profile; drop the previous run's port record.
+	rmSync(join(profile, 'DevToolsActivePort'), { force: true });
 	const child = spawn(
 		binary,
 		[
@@ -143,7 +145,9 @@ export async function launch(binary, profile, { port = 9333, mobile = false } = 
 			'--ozone-platform=headless',
 			'--disable-gpu',
 			`--user-data-dir=${profile}`,
-			`--remote-debugging-port=${port}`,
+			// Port 0 lets Chromium pick a free port and record it in the
+			// profile, so a leftover instance can never answer for this one.
+			'--remote-debugging-port=0',
 		],
 		{ env, stdio: ['ignore', 'ignore', 'pipe'] },
 	);
@@ -157,6 +161,7 @@ export async function launch(binary, profile, { port = 9333, mobile = false } = 
 			throw new Error(`Obsidian exited with ${child.exitCode}:\n${stderr.trim()}\n${hint(stderr)}`);
 		}
 		try {
+			const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
 			const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
 			wsUrl = targets.find((t) => t.type === 'page' && t.url.startsWith('app://'))?.webSocketDebuggerUrl;
 		} catch {
@@ -210,6 +215,12 @@ export async function launch(binary, profile, { port = 9333, mobile = false } = 
 		if (await evaluate('return !!window.app?.workspace?.layoutReady').catch(() => false)) break;
 		await sleep(250);
 	}
+	// Obsidian opens modals in `activeDocument`, the window that last received
+	// focus. Headless, no window gets real focus events, and Obsidian's hidden
+	// settings window can take that slot, so modals land in a document nobody
+	// sees. Give the main window the focus event a person's first click would;
+	// suites that open modals later repeat it, as a person's click would.
+	await evaluate(`window.dispatchEvent(new FocusEvent('focus')); return true;`);
 	// A vault opened for the first time with plugins asks whether to trust
 	// its author; until that is answered, themes are not applied.
 	await evaluate(
