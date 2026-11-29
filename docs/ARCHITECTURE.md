@@ -79,10 +79,15 @@ Obsidian moves the inline title between reading view and Live Preview, so placin
 
 - The image comes from `vault.getResourcePath()`, Obsidian's local resource URL; it changes when the file changes, so a replaced image reloads.
 - Height, vertical position and fade are applied as CSS variables and a class on the banner element (`styles.css`), so a settings change updates open banners without reloading the image.
+- The banner's horizontal extent is measured, not left to the theme, because themes lay out the note column differently - the default theme limits the whole column to the readable line width, Minimal only some elements.
+- In the text column the banner takes the inline title's left edge and width; at **Full width** it takes the scroll pane's left edge and inner width (excluding the scrollbar) and, except on phones, moves up to the pane's top edge.
+- The measurements are applied as CSS variables; a `ResizeObserver` on that tab's scroll pane and inline title re-measures on resizes and is disconnected with the banner. Without an inline title box, the theme's own layout applies.
 - A file that exists but cannot be decoded hides the banner instead of showing a broken image.
 - A tab has at most one banner: elements of the banner class that the running instance does not own are removed from the tab on each refresh.
 
 A refresh runs on workspace `layout-change` and `file-open`, on metadata `changed` for an open note, on vault `rename`, on `delete` or `modify` of a displayed image, and on `create` of an image file, which may be one a note is waiting for.
+
+While a tab switches between reading view and Live Preview, Obsidian briefly detaches the inline title, and no event follows its reattachment. A refresh that finds a tab in that state removes its banner, so no stale image shows, and looks again after 50 ms, for at most 5 seconds.
 
 It touches only the open tabs, does not scan the vault, and loads no image for a note that is not open. Measured in the headless acceptance run with two panes open, a refresh takes about 0.02 ms.
 
@@ -90,13 +95,13 @@ Disabling the feature or the plugin removes every banner element and all listene
 
 ### Settings maintenance
 
-When a folder or image is renamed inside Obsidian, mappings that name it by exact vault path are rewritten and the settings saved (`rebaseFolderBanners()`); a mapping that names its image by link text is left as written.
+When a folder or image is renamed inside Obsidian, mappings that name it by exact vault path are rewritten and the settings saved (`rebaseFolderBanners()` in `mappings.ts`); a mapping that names its image by link text is left as written.
 
 Deleting a mapped image leaves the mapping in place; the settings tab marks a mapping whose folder or image is not found. The folder and image suggestions in the settings tab list vault folders and image files only while the user types in those fields.
 
 ### Banner internals
 
-`src/modules/banners/internals.ts` reads the undocumented `MarkdownView.inlineTitleEl` field and falls back to the `.inline-title` element in the view, the class themes also target. Checked against Obsidian 1.15.1 with the default theme and Minimal 9.1.4.
+`src/modules/banners/internals.ts` reads the undocumented `MarkdownView.inlineTitleEl` field and falls back to the `.inline-title` element in the view, the class themes also target. It finds the scroll pane as the closest `.cm-scroller` (Live Preview and source mode) or `.markdown-preview-view` (reading view). Checked against Obsidian 1.15.1 with the default theme and Minimal 9.1.4.
 
 ## Build and Distribution
 

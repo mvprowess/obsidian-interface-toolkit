@@ -13,3 +13,12 @@ export function getInlineTitle(view: MarkdownView): HTMLElement | null {
 	if (field instanceof HTMLElement) return field;
 	return view.containerEl.querySelector<HTMLElement>('.inline-title');
 }
+
+/**
+ * The element that scrolls the note around `anchor`: CodeMirror's scroller in
+ * Live Preview and source mode, the preview element in reading view. These
+ * classes are part of what themes style; null when neither is found.
+ */
+export function getScrollPane(anchor: HTMLElement): HTMLElement | null {
+	return anchor.closest<HTMLElement>('.cm-scroller, .markdown-preview-view');
+}

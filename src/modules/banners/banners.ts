@@ -2,8 +2,9 @@ import { Component, getLinkpath, MarkdownView, normalizePath, TAbstractFile, TFi
 import type { ToolkitHost } from '../../types';
 import { rebasePath } from '../../utils/paths';
 import { BANNER_CLASS, BannerView } from './banner-view';
-import { getInlineTitle } from './internals';
-import { chooseBanner, IMAGE_EXTENSIONS, readOverride, rebaseFolderBanners, resolveImage } from './resolve';
+import { getInlineTitle, getScrollPane } from './internals';
+import { rebaseFolderBanners } from './mappings';
+import { chooseBanner, IMAGE_EXTENSIONS, readOverride, resolveImage } from './resolve';
 
 /**
  * Shows a vault image above the inline title of each open note that has one,
@@ -15,11 +16,18 @@ import { chooseBanner, IMAGE_EXTENSIONS, readOverride, rebaseFolderBanners, reso
  * tab. Nothing is scanned and no image is loaded for notes that are not
  * open.
  */
+/** Delay before re-checking tabs whose note was still being laid out. */
+const RETRY_MS = 50;
+/** Retries before a tab is left alone until the next event; 100 x 50 ms = 5 s. */
+const MAX_RETRIES = 100;
+
 export class BannerModule extends Component {
 	private readonly banners = new Map<MarkdownView, BannerView>();
 	/** Paths of the images currently shown, to tell which vault events matter. */
 	private shownImages = new Set<string>();
 	private active = false;
+	private retryTimer: number | null = null;
+	private retries = 0;
 
 	constructor(private readonly host: ToolkitHost) {
 		super();
@@ -63,6 +71,7 @@ export class BannerModule extends Component {
 
 	onunload(): void {
 		this.active = false;
+		this.cancelRetry();
 		for (const banner of this.banners.values()) banner.remove();
 		this.banners.clear();
 		this.shownImages.clear();
@@ -73,6 +82,7 @@ export class BannerModule extends Component {
 		if (!this.active) return;
 		const seen = new Set<MarkdownView>();
 		const shown = new Set<string>();
+		let incomplete = false;
 		for (const leaf of this.host.app.workspace.getLeavesOfType('markdown')) {
 			const view = leaf.view;
 			// Deferred background tabs are not MarkdownViews until they load.
@@ -85,8 +95,14 @@ export class BannerModule extends Component {
 				continue;
 			}
 			const anchor = getInlineTitle(view);
-			if (anchor === null) {
+			const pane = anchor === null ? null : getScrollPane(anchor);
+			if (anchor === null || pane === null) {
+				// Between reading view and Live Preview, Obsidian detaches the
+				// inline title before attaching it to the other mode, and no
+				// event follows. Remove the banner, so no stale image shows, and
+				// look again shortly.
 				this.removeBanner(view);
+				incomplete = true;
 				continue;
 			}
 			let banner = this.banners.get(view);
@@ -95,7 +111,7 @@ export class BannerModule extends Component {
 				this.banners.set(view, banner);
 			}
 			banner.update(this.host.app.vault.getResourcePath(image), this.host.settings.banners);
-			banner.placeBefore(anchor);
+			banner.place(anchor, pane);
 			shown.add(image.path);
 		}
 		// Views that were closed since the last refresh.
@@ -103,6 +119,28 @@ export class BannerModule extends Component {
 			if (!seen.has(view)) this.removeBanner(view);
 		}
 		this.shownImages = shown;
+		this.scheduleRetry(incomplete);
+	}
+
+	private scheduleRetry(incomplete: boolean): void {
+		if (!incomplete) {
+			this.cancelRetry();
+			this.retries = 0;
+			return;
+		}
+		if (this.retryTimer !== null || this.retries >= MAX_RETRIES) return;
+		this.retries++;
+		this.retryTimer = window.setTimeout(() => {
+			this.retryTimer = null;
+			this.refresh();
+		}, RETRY_MS);
+	}
+
+	private cancelRetry(): void {
+		if (this.retryTimer !== null) {
+			window.clearTimeout(this.retryTimer);
+			this.retryTimer = null;
+		}
 	}
 
 	private imageFor(view: MarkdownView): TFile | null {

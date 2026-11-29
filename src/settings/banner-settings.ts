@@ -70,6 +70,16 @@ export function displayBannerSettings(containerEl: HTMLElement, ctx: BannerSetti
 		);
 
 	new Setting(containerEl)
+		.setName('Full width')
+		.setDesc('Spans the whole width of the note pane instead of the readable line width.')
+		.addToggle((toggle) =>
+			toggle.setValue(settings.fullWidth).onChange(async (value) => {
+				settings.fullWidth = value;
+				await ctx.commit();
+			}),
+		);
+
+	new Setting(containerEl)
 		.setName('Fade lower edge')
 		.setDesc('Blends the bottom of the banner into the note.')
 		.addToggle((toggle) =>

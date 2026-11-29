@@ -51,6 +51,7 @@ Folding changes only what is shown. The note's frontmatter is never edited, and 
 | **Banner property**   | `banner` | The property a note uses to set its own banner.                                                     |
 | **Height**            | 240      | Banner height in pixels, from 60 to 800.                                                            |
 | **Vertical position** | 50       | Which part of a cropped image stays visible, from 0 (top) to 100 (bottom).                          |
+| **Full width**        | Off      | Spans the whole width of the note pane instead of the readable line width.                          |
 | **Fade lower edge**   | On       | Blends the bottom of the banner into the note.                                                      |
 | **Folder banners**    | None     | Folder-to-image mappings. Each can include or exclude subfolders.                                   |
 

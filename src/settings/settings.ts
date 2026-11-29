@@ -27,6 +27,8 @@ export interface BannerSettings {
 	position: number;
 	/** Fades the banner's lower edge into the note background. */
 	fade: boolean;
+	/** Spans the whole note pane instead of the readable line width. */
+	fullWidth: boolean;
 }
 
 export interface InterfaceToolkitSettings {
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: InterfaceToolkitSettings = {
 		height: 240,
 		position: 50,
 		fade: true,
+		fullWidth: false,
 	},
 };
 
@@ -108,6 +111,7 @@ export function normalizeSettings(raw: unknown): InterfaceToolkitSettings {
 			height: readNumber(banners.height, defaults.banners.height, BANNER_HEIGHT_MIN, BANNER_HEIGHT_MAX),
 			position: readNumber(banners.position, defaults.banners.position, 0, 100),
 			fade: readBoolean(banners.fade, defaults.banners.fade),
+			fullWidth: readBoolean(banners.fullWidth, defaults.banners.fullWidth),
 		},
 	};
 }

@@ -35,3 +35,19 @@
 .interface-toolkit-banner.is-broken {
 	display: none;
 }
+
+/* The banner's extent is measured in code (banner-view.ts) because themes
+   lay out the note column differently: it lines up with the inline title,
+   or spans the scroll pane at full width. Without a measurement - no inline
+   title box - the theme's column layout applies. */
+.interface-toolkit-banner.is-measured {
+	width: var(--interface-toolkit-banner-width);
+	max-width: none;
+	margin-left: var(--interface-toolkit-banner-offset-x);
+	margin-right: 0;
+}
+
+.interface-toolkit-banner.is-measured.is-full-width {
+	margin-top: var(--interface-toolkit-banner-offset-y);
+	border-radius: 0;
+}

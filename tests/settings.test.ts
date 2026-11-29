@@ -23,6 +23,7 @@ describe('normalizeSettings', () => {
 				height: 300,
 				position: 20,
 				fade: false,
+				fullWidth: true,
 			},
 		};
 		expect(normalizeSettings(raw)).toEqual(raw);
@@ -31,7 +32,7 @@ describe('normalizeSettings', () => {
 	it('replaces mistyped fields with their defaults', () => {
 		const result = normalizeSettings({
 			propertiesFold: { enabled: 'yes', keepNewNotesExpanded: 1 },
-			banners: { enabled: null, frontmatterKey: 7, folders: 'Areas', height: '300', position: NaN, fade: 'no' },
+			banners: { enabled: null, frontmatterKey: 7, folders: 'Areas', height: '300', position: NaN, fade: 'no', fullWidth: 1 },
 		});
 		expect(result).toEqual(DEFAULT_SETTINGS);
 	});

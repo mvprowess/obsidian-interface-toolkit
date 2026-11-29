@@ -24,7 +24,6 @@ Behavior that is implemented but has not been checked in a real Obsidian install
 
 - A per-note banner position override. It would need a second property; folder-level positioning may be enough in practice.
 - Using the banner property as the cover image of Bases card views, so one property serves both. To be confirmed against Bases.
-- An option for full-width banners that ignore the readable line width.
 
 ## 🔗 Links
 
