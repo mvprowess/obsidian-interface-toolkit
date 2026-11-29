@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Report suspected vulnerabilities privately through GitHub's [private vulnerability reporting][advisories] for this repository. If the **Report a vulnerability** button is not available there, open a public issue that asks for a private contact and contains no details of the problem.
+Report suspected vulnerabilities privately through GitHub's [private vulnerability reporting][advisories] for this repository: **Security → Report a vulnerability**.
 
 Do not open a public issue with exploit details or with content from a real vault before the report has been assessed. Useful reports include the plugin and Obsidian versions, the platform, a minimal reproduction using a synthetic vault, the expected and the observed behavior, and the likely impact.
 
