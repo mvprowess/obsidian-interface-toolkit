@@ -14,7 +14,7 @@
 		"build": "tsc --noEmit --skipLibCheck && node scripts/build.mjs production",
 		"typecheck": "tsc --noEmit --skipLibCheck",
 		"lint": "eslint .",
-		"test": "vitest run --passWithNoTests",
+		"test": "vitest run",
 		"check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build && node scripts/check-release.mjs",
 		"bump": "node scripts/version-bump.mjs"
 	},
