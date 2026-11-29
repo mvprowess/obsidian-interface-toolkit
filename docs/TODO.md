@@ -6,6 +6,8 @@
 
 ## 🔍 Unverified
 
+- [ ] The folder context menu on mobile, where the file explorer opens menus as sheets. The headless checks open it on desktop only.
+
 - [ ] The `e2e` job of the Testing workflow has not run on GitHub yet; it has only been run locally.
 - [ ] Restoring notes on startup under phone emulation: the harness skips it, see `docs/CONTRIBUTING.md`.
 

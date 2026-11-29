@@ -1,9 +1,10 @@
-import { Component, getLinkpath, MarkdownView, normalizePath, TAbstractFile, TFile } from 'obsidian';
+import { Component, getLinkpath, MarkdownView, Menu, normalizePath, TAbstractFile, TFile, TFolder } from 'obsidian';
 import type { ToolkitHost } from '../../types';
 import { rebasePath } from '../../utils/paths';
 import { BANNER_CLASS, BannerView } from './banner-view';
 import { getInlineTitle, getScrollPane } from './internals';
-import { rebaseFolderBanners } from './mappings';
+import { ImagePickerModal } from './image-picker';
+import { findFolderMapping, rebaseFolderBanners, removeFolderBanner, setFolderBanner } from './mappings';
 import { chooseBanner, IMAGE_EXTENSIONS, readOverride, resolveImage } from './resolve';
 
 /**
@@ -40,6 +41,11 @@ export class BannerModule extends Component {
 			// The module may have been disabled before the layout finished.
 			if (!this.active) return;
 			this.registerEvent(workspace.on('layout-change', () => this.refresh()));
+			this.registerEvent(
+				workspace.on('file-menu', (menu, file) => {
+					if (file instanceof TFolder) this.addFolderMenuItems(menu, file);
+				}),
+			);
 			this.registerEvent(workspace.on('file-open', () => this.refresh()));
 			this.registerEvent(
 				metadataCache.on('changed', (file) => {
@@ -169,6 +175,46 @@ export class BannerModule extends Component {
 		if (rebaseFolderBanners(banners.folders, oldPath, file.path, rebasePath)) {
 			void this.host.saveSettings();
 		}
+		this.refresh();
+	}
+
+	/**
+	 * Adds "Set banner" (or "Change banner") and "Remove banner" to a
+	 * folder's context menu. They edit only the folder mappings in the plugin
+	 * settings; notes are never touched. A note's own banner is set through its
+	 * banner property.
+	 */
+	private addFolderMenuItems(menu: Menu, folder: TFolder): void {
+		const path = folder.isRoot() ? '' : folder.path;
+		const mapping = findFolderMapping(this.host.settings.banners.folders, path);
+		menu.addItem((item) =>
+			item
+				.setTitle(mapping === null ? 'Set banner' : 'Change banner')
+				.setIcon('image')
+				.setSection('action')
+				.onClick(() => {
+					const name = path === '' ? 'the vault' : folder.name;
+					new ImagePickerModal(this.host.app, `Banner image for ${name}`, (image) => {
+						setFolderBanner(this.host.settings.banners.folders, path, image.path);
+						void this.saveAndRefresh();
+					}).open();
+				}),
+		);
+		if (mapping !== null) {
+			menu.addItem((item) =>
+				item
+					.setTitle('Remove banner')
+					.setIcon('image-off')
+					.setSection('action')
+					.onClick(() => {
+						if (removeFolderBanner(this.host.settings.banners.folders, path)) void this.saveAndRefresh();
+					}),
+			);
+		}
+	}
+
+	private async saveAndRefresh(): Promise<void> {
+		await this.host.saveSettings();
 		this.refresh();
 	}
 

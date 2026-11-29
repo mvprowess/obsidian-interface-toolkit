@@ -93,6 +93,14 @@ It touches only the open tabs, does not scan the vault, and loads no image for a
 
 Disabling the feature or the plugin removes every banner element and all listeners.
 
+### Folder context menu
+
+The module adds items to a folder's context menu in the file explorer (workspace `file-menu`): **Set banner** when no mapping exists for exactly that folder, otherwise **Change banner** and **Remove banner**. Set and change open a fuzzy picker of the vault's image files (`image-picker.ts`).
+
+Setting adds a mapping that includes subfolders; changing replaces the image of the folder's first mapping and keeps its subfolder setting; removing deletes every mapping for that folder (`mappings.ts`). The items edit and save only the plugin settings.
+
+Notes get no menu item: a note's own banner is its banner property, which Obsidian's Properties editor already edits, and the plugin does not write to notes.
+
 ### Settings maintenance
 
 When a folder or image is renamed inside Obsidian, mappings that name it by exact vault path are rewritten and the settings saved (`rebaseFolderBanners()` in `mappings.ts`); a mapping that names its image by link text is left as written.

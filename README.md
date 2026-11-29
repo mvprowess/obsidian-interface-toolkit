@@ -24,7 +24,7 @@ The plugin is not yet listed in the community plugin directory. To install it by
 
 With the plugin enabled, open any note that has properties: they appear folded under the **Properties** header. Select the header, or use the **Toggle fold properties** command, to expand them; they stay expanded until another note is opened in that tab.
 
-To give a folder a banner, open **Settings → Interface Toolkit**, select **Add folder banner**, and choose a folder and an image from your vault. Every note in that folder now shows the image above its title. To give one note its own banner, add a `banner` property that links to an image:
+To give a folder a banner, right-click the folder in the file explorer, select **Set banner**, and choose an image from your vault - or use **Add folder banner** in **Settings → Interface Toolkit**. Every note in that folder now shows the image above its title. To give one note its own banner, add a `banner` property that links to an image:
 
 ```yaml
 ---
@@ -65,6 +65,8 @@ Which banner a note shows:
 | A missing file, a file that is not an image, a URL, or anything else                  | None - the folder default is not used as a fallback |
 
 For folder defaults, the most specific folder that applies wins: a mapping for `Areas/Work` beats one for `Areas` for notes in `Areas/Work`. A mapping without **Include subfolders** applies only to notes directly in its folder; use `/` as the folder for the whole vault. Renaming a mapped folder or image inside Obsidian updates the mapping.
+
+A folder's context menu offers **Set banner**, or **Change banner** and **Remove banner** once it has one. Notes have no menu item: set a note's banner through its `banner` property.
 
 Images are vault files only (`avif`, `bmp`, `gif`, `jpeg`, `jpg`, `png`, `svg`, `webp`). The plugin never downloads anything and never adds or changes properties in your notes.
 
