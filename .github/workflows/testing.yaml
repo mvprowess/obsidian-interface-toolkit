@@ -1,5 +1,10 @@
 name: 'Testing'
 
+# Origin: obsidianmd/obsidian-sample-plugin, `.github/workflows/lint.yml`.
+# Same build and lint on every push; pnpm, pre-commit, pinned actions,
+# the Node.js versions and the e2e job are changes.
+# See "Files from the sample plugin" in docs/CONTRIBUTING.md.
+
 on:
   workflow_dispatch: {}
   push:

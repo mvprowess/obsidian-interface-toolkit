@@ -1,3 +1,8 @@
+// Origin: obsidianmd/obsidian-sample-plugin, `version-bump.mjs`.
+// Rewritten: the sample ran as an npm `version` hook, which also tags; this
+// takes the version as an argument and only edits files. See "Files from the
+// sample plugin" in docs/CONTRIBUTING.md.
+//
 // Sets the plugin version in package.json and manifest.json and records the
 // version's minimum Obsidian version in versions.json.
 //

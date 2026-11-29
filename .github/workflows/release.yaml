@@ -1,5 +1,10 @@
 name: 'Release'
 
+# Origin: obsidianmd/obsidian-sample-plugin, `.github/workflows/release.yml`.
+# Same tag-triggered draft release with build provenance; pnpm, pinned
+# actions, no dependency cache and the release check are changes.
+# See "Files from the sample plugin" in docs/CONTRIBUTING.md.
+
 # Pushing a tag is the release act. The tag must equal manifest.json's version
 # with no "v" prefix; the check below refuses anything else. The release is
 # created as a draft, and publishing it is a separate manual step - see

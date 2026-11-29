@@ -1,3 +1,8 @@
+// Origin: obsidianmd/obsidian-sample-plugin, `eslint.config.mts`. The official
+// Obsidian rule set is unchanged; the ignores, the Node.js tooling override
+// and the settings-tab exception are additions. See "Files from the sample
+// plugin" in docs/CONTRIBUTING.md.
+//
 // ESLint stays at the repository root rather than in .github/linters/: editor
 // integrations and a bare `eslint .` discover the flat config only here, and
 // the official Obsidian review rules must apply to every invocation.

@@ -1,3 +1,7 @@
+# Origin: obsidianmd/obsidian-sample-plugin, `.editorconfig`. The Markdown
+# and YAML section is an addition. See "Files from the sample plugin" in
+# docs/CONTRIBUTING.md.
+
 # top-most EditorConfig file
 root = true
 

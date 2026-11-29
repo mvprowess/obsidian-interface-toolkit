@@ -27,6 +27,34 @@ How to build, test and change Interface Toolkit. Read the [Architecture][archite
 | `.github/linters/`   | markdownlint, typos, gitleaks and zizmor configuration                                 |
 | `.github/workflows/` | `testing.yaml` and `release.yaml`                                                      |
 
+### Files from the sample plugin
+
+The repository started from [`obsidianmd/obsidian-sample-plugin`][sample_plugin] and was rearranged to this layout. The table maps every file of the sample to what became of it, so that changes to the upstream template can be compared and carried over.
+
+Files that allow comments also name their origin in a header comment; `manifest.json` and `versions.json` cannot, because Obsidian reads them as strict JSON.
+
+| Sample file                     | Here                             | What changed                                                         |
+| ------------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `.editorconfig`                 | `.editorconfig`                  | A Markdown and YAML section added                                    |
+| `.github/workflows/lint.yml`    | `.github/workflows/testing.yaml` | pnpm, pre-commit, pinned actions, Node.js 22 and 24, the e2e job     |
+| `.github/workflows/release.yml` | `.github/workflows/release.yaml` | pnpm, pinned actions, no dependency cache, the release check         |
+| `.gitignore`                    | `.gitignore`                     | Merged into the repository layout template, root patterns anchored   |
+| `.npmrc`                        | Removed                          | Only set npm's tag prefix for `npm version`, which is not used       |
+| `AGENTS.md`                     | `docs/AGENTS.md`, root symlink   | Rewritten for this repository; the applicable Obsidian guidance kept |
+| `LICENSE`                       | `LICENSE`                        | Replaced by the MIT License                                          |
+| `README.md`                     | `README.md`                      | Rewritten                                                            |
+| `esbuild.config.mjs`            | `scripts/build.mjs`              | Moved; the bundling settings are unchanged                           |
+| `eslint.config.mts`             | `eslint.config.mts`              | Rule set unchanged; ignores and overrides for tooling added          |
+| `manifest.json`                 | `manifest.json`                  | This plugin's identity                                               |
+| `package-lock.json`             | `pnpm-lock.yaml`                 | Replaced: pnpm is the package manager                                |
+| `package.json`                  | `package.json`                   | Scripts for pnpm, typecheck, test, check and bump; Vitest added      |
+| `src/main.ts`                   | `src/main.ts`                    | Rewritten: lifecycle only, modules under `src/modules/`              |
+| `src/settings.ts`               | `src/settings/`                  | Rewritten: settings model, normalization and tab                     |
+| `styles.css`                    | `styles.css`                     | Rewritten                                                            |
+| `tsconfig.json`                 | `tsconfig.json`                  | Bundler module resolution, `noEmit`, `tests/` included               |
+| `version-bump.mjs`              | `scripts/version-bump.mjs`       | Rewritten: takes the version as an argument and never tags           |
+| `versions.json`                 | `versions.json`                  | Same format                                                          |
+
 ## ⚒️ Building and Testing
 
 ```shell
@@ -173,4 +201,5 @@ Submitting the plugin to, or updating it in, the community directory is a separa
 [precommit]: https://pre-commit.com/
 [bun]: https://bun.sh/
 [conventional_commits]: https://www.conventionalcommits.org/en/v1.0.0/
+[sample_plugin]: https://github.com/obsidianmd/obsidian-sample-plugin
 [obsidian_releases]: https://github.com/obsidianmd/obsidian-releases

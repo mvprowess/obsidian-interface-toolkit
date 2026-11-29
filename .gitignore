@@ -1,4 +1,8 @@
 # .gitignore - obsidian-interface-toolkit
+#
+# Origin: the repository layout template, merged with the entries of the
+# `.gitignore` of obsidianmd/obsidian-sample-plugin (node_modules, main.js,
+# source maps, data.json, .DS_Store), which are anchored here.
 
 ###> general/ai ###
 

@@ -5,6 +5,9 @@ repos:
       - id: check-yaml
         args: ['--allow-multiple-documents']
       - id: check-json
+        # TypeScript reads tsconfig.json as JSON with comments, which this
+        # strict check rejects.
+        exclude: ^tsconfig\.json$
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: mixed-line-ending

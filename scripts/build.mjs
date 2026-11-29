@@ -1,3 +1,7 @@
+// Origin: obsidianmd/obsidian-sample-plugin, `esbuild.config.mjs`. Moved to
+// scripts/; the bundling settings are unchanged. See "Files from the sample
+// plugin" in docs/CONTRIBUTING.md.
+
 import esbuild from 'esbuild';
 import process from 'process';
 import { builtinModules } from 'node:module';

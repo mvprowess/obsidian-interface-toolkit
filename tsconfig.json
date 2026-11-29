@@ -1,3 +1,7 @@
+// Origin: obsidianmd/obsidian-sample-plugin, `tsconfig.json`. Bundler module
+// resolution, noEmit and the tests/ include are changes. See "Files from the
+// sample plugin" in docs/CONTRIBUTING.md. TypeScript reads this file as JSON
+// with comments.
 {
 	"compilerOptions": {
 		"noEmit": true,
