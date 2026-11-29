@@ -4,7 +4,7 @@
 
 ## ✏️ Planned Changes
 
-- [ ] Publish 0.1.0 on GitHub: push `master`, confirm that the Testing workflow passes on GitHub including the `e2e` job, push the tag `0.1.0`, then review and publish the draft release the Release workflow creates.
+- [ ] Publish 0.1.0 on GitHub: push the tag `0.1.0`, then review and publish the draft release the Release workflow creates.
 - [ ] Submit the plugin to the Obsidian community directory, after a published GitHub release, following the [submission requirements][submit] through a pull request to [`obsidianmd/obsidian-releases`][obsidian_releases]. Before submitting:
   - [ ] Check again that the `id` `interface-toolkit` and the name Interface Toolkit are not taken in `community-plugins.json`.
   - [ ] Settle `minAppVersion` (see Unverified), since the directory offers each version only to Obsidian releases at or above it.
@@ -14,7 +14,6 @@
 
 - [ ] The folder context menu on mobile, where the file explorer opens menus as sheets. The headless checks open it on desktop only.
 
-- [ ] The `e2e` job of the Testing workflow has not run on GitHub yet; it has only been run locally.
 - [ ] Restoring notes on startup under phone emulation: the harness skips it, see `docs/CONTRIBUTING.md`.
 
 Behavior that is implemented but has not been checked in a real Obsidian installation. The checks so far ran on Obsidian 1.15.1 for Linux, driven headless, with the default theme and Minimal 9.1.4.
