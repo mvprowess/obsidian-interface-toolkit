@@ -1,6 +1,6 @@
 # AGENTS.md - `obsidian-interface-toolkit`
 
-`obsidian-interface-toolkit` is the Obsidian community plugin Interface Toolkit (`id: interface-toolkit`): a small bundle of independently optional, local interface features. This file records what an agent otherwise gets wrong here; [`docs/CONTRIBUTING.md`][contributing] is the detailed guide and [`docs/ARCHITECTURE.md`][architecture] the description of current behavior.
+`obsidian-interface-toolkit` is the Obsidian community plugin Interface Toolkit (`id: interface-toolkit`): a small bundle of independently optional, local interface features. It is MIT licensed. This file records what an agent otherwise gets wrong here; [`docs/CONTRIBUTING.md`][contributing] is the detailed guide and [`docs/ARCHITECTURE.md`][architecture] the description of current behavior.
 
 ## Repository tasks
 

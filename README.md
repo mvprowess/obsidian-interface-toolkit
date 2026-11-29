@@ -73,7 +73,7 @@ Contributor setup, building, testing and releasing are described in the [Contrib
 
 ## License
 
-See [LICENSE][license].
+Interface Toolkit is released under the [MIT License][license].
 
 <!-- File references -->
 
