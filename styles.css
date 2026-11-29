@@ -1,1 +1,37 @@
-/* Interface Toolkit styles. Feature rules are scoped under .interface-toolkit-* classes. */
+/* Interface Toolkit styles. Every rule is scoped to an interface-toolkit-*
+   class, so nothing applies while the features are off. Colors and radii
+   come from the theme's variables. */
+
+/* Banners: one element per note, placed directly above the inline title in
+   reading view and Live Preview. Height and focus come from settings. */
+.interface-toolkit-banner {
+	--interface-toolkit-banner-height: 240px;
+	--interface-toolkit-banner-position: 50%;
+	height: var(--interface-toolkit-banner-height);
+	margin-bottom: var(--size-4-4);
+	overflow: hidden;
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+}
+
+.interface-toolkit-banner img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% var(--interface-toolkit-banner-position);
+	user-select: none;
+	pointer-events: none;
+}
+
+.interface-toolkit-banner.is-faded {
+	border-radius: var(--radius-m) var(--radius-m) 0 0;
+	background-color: transparent;
+	-webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+	mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+/* A file that exists but cannot be decoded shows nothing. */
+.interface-toolkit-banner.is-broken {
+	display: none;
+}

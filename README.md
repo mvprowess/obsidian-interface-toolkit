@@ -2,14 +2,15 @@
 
 Interface Toolkit is an [Obsidian][obsidian] community plugin that bundles small, independently optional interface features. Everything it does is local: no network requests, no accounts, and no changes to your notes.
 
-| Feature                 | What it does                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| Fold properties on open | Properties start folded each time a note opens; expanding them works as usual |
+| Feature                 | What it does                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| Fold properties on open | Properties start folded each time a note opens; expanding them works as usual                 |
+| Banners                 | A local image above the note title, from a folder default or the note's own `banner` property |
 
 Each feature has its own switch in **Settings → Interface Toolkit**, and a disabled feature does no work at all.
 
 > [!NOTE]
-> Interface Toolkit is in early development (`0.x`). It has been tested on desktop with Obsidian 1.15.1. Mobile is not yet tested.
+> Interface Toolkit is in early development (`0.x`). It has been tested on desktop with Obsidian 1.15.1, with the default theme and Minimal. Mobile is not yet tested.
 
 ## Installation
 
@@ -23,6 +24,14 @@ The plugin is not yet listed in the community plugin directory. To install it by
 
 With the plugin enabled, open any note that has properties: they appear folded under the **Properties** header. Select the header, or use the **Toggle fold properties** command, to expand them; they stay expanded until another note is opened in that tab.
 
+To give a folder a banner, open **Settings → Interface Toolkit**, select **Add folder banner**, and choose a folder and an image from your vault. Every note in that folder now shows the image above its title. To give one note its own banner, add a `banner` property that links to an image:
+
+```yaml
+---
+banner: '[[Assets/header.png]]'
+---
+```
+
 ## Configuration
 
 ### Properties
@@ -33,6 +42,30 @@ With the plugin enabled, open any note that has properties: they appear folded u
 | **Keep new notes expanded**           | On      | A note created while Obsidian is running opens expanded the first time, ready for metadata. |
 
 Folding changes only what is shown. The note's frontmatter is never edited, and no folding flag is stored anywhere. Disabling the feature stops further folding and leaves open notes as they are.
+
+### Banners
+
+| Setting               | Default  | Effect                                                                                              |
+| --------------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| **Show banners**      | On       | Shows banners in reading view and Live Preview. Off removes every banner and stops all banner work. |
+| **Banner property**   | `banner` | The property a note uses to set its own banner.                                                     |
+| **Height**            | 240      | Banner height in pixels, from 60 to 800.                                                            |
+| **Vertical position** | 50       | Which part of a cropped image stays visible, from 0 (top) to 100 (bottom).                          |
+| **Fade lower edge**   | On       | Blends the bottom of the banner into the note.                                                      |
+| **Folder banners**    | None     | Folder-to-image mappings. Each can include or exclude subfolders.                                   |
+
+Which banner a note shows:
+
+| The note's `banner` property                                                          | Banner shown                                        |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Missing, empty or blank                                                               | The folder default, if one applies                  |
+| A quoted link such as `"[[header.png]]"`, or a vault path such as `Assets/header.png` | That image, instead of the folder default           |
+| `false`                                                                               | None, even if the folder has a default              |
+| A missing file, a file that is not an image, a URL, or anything else                  | None - the folder default is not used as a fallback |
+
+For folder defaults, the most specific folder that applies wins: a mapping for `Areas/Work` beats one for `Areas` for notes in `Areas/Work`. A mapping without **Include subfolders** applies only to notes directly in its folder; use `/` as the folder for the whole vault. Renaming a mapped folder or image inside Obsidian updates the mapping.
+
+Images are vault files only (`avif`, `bmp`, `gif`, `jpeg`, `jpg`, `png`, `svg`, `webp`). The plugin never downloads anything and never adds or changes properties in your notes.
 
 ## Development
 

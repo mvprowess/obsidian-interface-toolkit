@@ -26,7 +26,8 @@ gh attestation verify main.js --repo mvprowess/obsidian-interface-toolkit
 
 - The plugin runs inside Obsidian with the same access to the vault as Obsidian itself. Obsidian provides no sandbox for community plugins.
 - It makes no network requests, loads no remote content and sends no telemetry.
-- It never writes to notes. Its only write is its own settings file, `.obsidian/plugins/interface-toolkit/data.json`.
+- It never writes to notes. Its only write is its own settings file, `.obsidian/plugins/interface-toolkit/data.json`, which holds feature options and folder and image paths from the vault.
+- Banner images are vault files only, resolved with Obsidian's own path and link resolution and displayed through Obsidian's resource URLs. A property value naming a URL or anything outside the vault shows no banner.
 - The Properties folding feature calls undocumented Obsidian internals to change the fold state of the Properties editor and nothing else.
 
 ## Secrets and Diagnostics

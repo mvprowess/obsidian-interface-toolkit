@@ -15,9 +15,17 @@ Behavior that is implemented but has not been checked in a real Obsidian install
 - [ ] Properties folding on iOS and Android.
 - [ ] Properties folding in popout windows.
 - [ ] Notes arriving through Obsidian Sync while the app is open are treated as new notes by **Keep new notes expanded**; whether that is the better behavior for synced notes is open.
-- [ ] Properties folding with the Minimal theme and Minimal Theme Settings.
+- [ ] Properties folding and banners with Minimal Theme Settings and Style Settings installed. Minimal 9.1.4 alone has been checked.
+- [ ] Banners on iOS and Android, in popout windows, and on Obsidian releases older than 1.15.1.
+- [ ] `minAppVersion` 1.4.10 is the newest `@since` among the APIs used (`AbstractInputSuggest`); `HTMLElement.setCssProps` carries no `@since` in the typings, so its availability on 1.4.10 is assumed, not confirmed.
+- [ ] Banners for notes shown in hover previews, embeds and Canvas cards. Only Markdown tabs get banners; whether the others should is open.
 
 ## 💡 Ideas
+
+- A per-note banner position override. It would need a second property; folder-level positioning may be enough in practice.
+- Using the banner property as the cover image of Bases card views, so one property serves both. To be confirmed against Bases.
+- An option for full-width banners that ignore the readable line width.
+- Committing the headless acceptance harness (official Obsidian build driven over the Chrome DevTools Protocol) as a `scripts/` tool, so the in-app checks can be repeated by anyone. It downloads Obsidian and needs NSS libraries on Linux, so it would stay outside CI at first.
 
 ## 🔗 Links
 

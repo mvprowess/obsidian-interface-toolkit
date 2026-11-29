@@ -1,6 +1,8 @@
 # `obsidian-interface-toolkit` Architecture
 
-Interface Toolkit is an Obsidian community plugin written in TypeScript and bundled by esbuild into a single `main.js`. It is a bundle of independently optional, local interface features. The plugin entry point owns settings and lifecycle; each feature is a self-contained Obsidian `Component` that is started and stopped as its setting changes. Nothing writes to notes, and nothing leaves the device.
+Interface Toolkit is an Obsidian community plugin written in TypeScript and bundled by esbuild into a single `main.js`. It is a bundle of independently optional, local interface features: Properties folding and banners.
+
+The plugin entry point owns settings and lifecycle; each feature is a self-contained Obsidian `Component` that is started and stopped as its setting changes. Nothing writes to notes, and nothing leaves the device.
 
 ## Repository Layout
 
@@ -24,7 +26,7 @@ The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/setti
 
 `src/features/properties-fold/` folds the in-document Properties of a note when it opens.
 
-### Behavior
+### Properties folding behavior
 
 - A Markdown tab is handled once per opened file. When it shows a different file than last time, its Properties are folded; until then the tab is left alone. A manual expansion therefore survives typing, focus changes, layout changes and switches between reading view and Live Preview.
 - Renaming the open note does not count as opening a new one. Opening another note in the tab and coming back does, and folds again.
@@ -33,13 +35,13 @@ The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/setti
 - With **Keep new notes expanded** on (the default), a note created while the feature is running opens expanded the first time, so its properties can be filled in. It folds like any other note on its next open. Notes created by another device and arriving through sync count as new as well, because Obsidian reports them the same way.
 - Disabling the feature stops further folding and leaves every open note as it is.
 
-### How it works
+### Properties folding mechanism
 
 The feature listens to the workspace `file-open` and `layout-change` events. Each reaction walks the open Markdown tabs and compares each `MarkdownView` with the `TFile` it was last handled for (a `WeakMap`, so closed tabs are not retained). Tabs Obsidian has not loaded yet (deferred background tabs) are skipped and handled when they load.
 
 Obsidian restores a note's saved fold state at the end of opening it, which would undo a fold applied while the tab is still opening. Such a tab is skipped and re-checked after 50 ms, for at most 5 seconds; this timer exists only while a tab is opening and is cleared on unload. There is no polling otherwise and no `MutationObserver`.
 
-### Compatibility boundary
+### Properties folding internals
 
 Obsidian has no public API for folding Properties. `src/features/properties-fold/internals.ts` is the only code that touches undocumented internals, all checked against Obsidian 1.15.1:
 
@@ -52,6 +54,49 @@ Obsidian has no public API for folding Properties. `src/features/properties-fold
 Each accessor checks the shape it needs. On an Obsidian release where the shape differs, Properties are simply not folded; nothing throws.
 
 Because the plugin folds with Obsidian's non-recording call, it never changes Obsidian's own per-note fold memory: a fold applied by the plugin is not saved, while a fold or expansion made by hand is saved by Obsidian as usual.
+
+## Banners
+
+`src/features/banners/` shows a vault image above the inline title of each open note that has one. The plugin never writes to notes for this: it reads the metadata cache and the settings.
+
+### Choosing the banner
+
+Selection is pure logic in `resolve.ts`, unit-tested without Obsidian:
+
+1. `readOverride()` reads the note's banner property (default key `banner`). Missing, `null`, empty or blank means _absent_; `false` means _off_; a link Obsidian parsed from the property (`frontmatterLinks`) or a non-empty string without a URI scheme is a _reference_; anything else - numbers, `true`, lists, objects, URLs, link syntax Obsidian did not parse - is _invalid_.
+
+   Link syntax is interpreted by Obsidian, never by the plugin: an unquoted `[[image.png]]` is a YAML list and is refused.
+
+2. `chooseBanner()` applies precedence. A reference overrides the folder default. _Off_ and _invalid_ show nothing, without falling back to the folder default, so a broken reference is visible rather than silently replaced. _Absent_ uses `findFolderBanner()`.
+3. `findFolderBanner()` considers the mappings for the note's own folder and those of its ancestors that include subfolders, and picks the deepest folder. Ties go to the first mapping in the list. Mappings without an image are ignored; the vault root is the empty folder `""`, entered as `/`.
+4. `resolveImage()` looks the reference up - an exact vault path first, then `metadataCache.getFirstLinkpathDest()` relative to the note - and accepts only `avif`, `bmp`, `gif`, `jpeg`, `jpg`, `png`, `svg` and `webp` files. A missing file or another file type shows nothing.
+
+### Rendering
+
+`BannerFeature` (`banners.ts`) owns one `BannerView` (`banner-view.ts`) per open `MarkdownView`. Each refresh walks the open Markdown tabs and, per tab, removes the banner when none applies, or creates or updates it and places it immediately before the inline title.
+
+Obsidian moves the inline title between reading view and Live Preview, so placing the banner relative to it covers both modes; with the inline title hidden by the app setting, the banner still shows in the same place. The order is banner, inline title, Properties.
+
+- The image comes from `vault.getResourcePath()`, Obsidian's local resource URL; it changes when the file changes, so a replaced image reloads.
+- Height, vertical position and fade are applied as CSS variables and a class on the banner element (`styles.css`), so a settings change updates open banners without reloading the image.
+- A file that exists but cannot be decoded hides the banner instead of showing a broken image.
+- A tab has at most one banner: elements of the banner class that the running instance does not own are removed from the tab on each refresh.
+
+A refresh runs on workspace `layout-change` and `file-open`, on metadata `changed` for an open note, on vault `rename`, on `delete` or `modify` of a displayed image, and on `create` of an image file, which may be one a note is waiting for.
+
+It touches only the open tabs, does not scan the vault, and loads no image for a note that is not open. Measured in the headless acceptance run with two panes open, a refresh takes about 0.02 ms.
+
+Disabling the feature or the plugin removes every banner element and all listeners.
+
+### Settings maintenance
+
+When a folder or image is renamed inside Obsidian, mappings that name it by exact vault path are rewritten and the settings saved (`rebaseFolderBanners()`); a mapping that names its image by link text is left as written.
+
+Deleting a mapped image leaves the mapping in place; the settings tab marks a mapping whose folder or image is not found. The folder and image suggestions in the settings tab list vault folders and image files only while the user types in those fields.
+
+### Banner internals
+
+`src/features/banners/internals.ts` reads the undocumented `MarkdownView.inlineTitleEl` field and falls back to the `.inline-title` element in the view, the class themes also target. Checked against Obsidian 1.15.1 with the default theme and Minimal 9.1.4.
 
 ## Build and Distribution
 
