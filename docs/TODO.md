@@ -6,6 +6,9 @@
 
 ## 🔍 Unverified
 
+- [ ] The `e2e` job of the Testing workflow has not run on GitHub yet; it has only been run locally.
+- [ ] Restoring notes on startup under phone emulation: the harness skips it, see `docs/CONTRIBUTING.md`.
+
 Behavior that is implemented but has not been checked in a real Obsidian installation. The checks so far ran on Obsidian 1.15.1 for Linux, driven headless, with the default theme and Minimal 9.1.4.
 
 - [ ] Properties folding on Obsidian releases older than 1.15.1. The internals it relies on are checked by shape, so an older release should fail harmlessly, but no older release has been run.
@@ -22,7 +25,6 @@ Behavior that is implemented but has not been checked in a real Obsidian install
 - A per-note banner position override. It would need a second property; folder-level positioning may be enough in practice.
 - Using the banner property as the cover image of Bases card views, so one property serves both. To be confirmed against Bases.
 - An option for full-width banners that ignore the readable line width.
-- Committing the headless acceptance harness (official Obsidian build driven over the Chrome DevTools Protocol) as a `scripts/` tool, so the in-app checks can be repeated by anyone. It downloads Obsidian and needs NSS libraries on Linux, so it would stay outside CI at first.
 
 ## 🔗 Links
 

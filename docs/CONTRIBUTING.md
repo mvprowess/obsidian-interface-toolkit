@@ -18,6 +18,7 @@ How to build, test and change Interface Toolkit. Read the [Architecture][archite
 | `src/settings/`      | The settings model with its normalization, and the settings tab                        |
 | `src/utils/`         | Small pure helpers shared by modules                                                   |
 | `tests/`             | Vitest unit tests for the modules that do not depend on the running app                |
+| `tests/e2e/`         | Acceptance tests that run the plugin in a headless Obsidian                            |
 | `scripts/`           | `build.mjs` (esbuild), `version-bump.mjs`, `check-release.mjs`                         |
 | `styles.css`         | The plugin stylesheet                                                                  |
 | `manifest.json`      | Plugin identity and version, read by Obsidian                                          |
@@ -43,9 +44,36 @@ Before committing, run `pre-commit run --all-files`, and run it again after a ho
 
 Unit tests cover the modules with real decision logic and no dependency on the running app: settings normalization, folder paths and banner resolution. They import no runtime code from `obsidian`; app objects are replaced by plain functions passed in by the caller.
 
-### Acceptance testing in Obsidian
+### Acceptance tests in Obsidian
 
-Behavior that depends on Obsidian itself - workspace events, the Properties editor, rendering in reading view and Live Preview - is checked in a running app:
+Behavior that depends on Obsidian itself - workspace events, the Properties editor, rendering in reading view and Live Preview - is tested in the real app by the harness in `tests/e2e/`.
+
+It downloads the official Linux x64 build of Obsidian (version and SHA-256 pinned in `tests/e2e/obsidian.mjs`; a download that does not match is refused), starts it headless on a generated, disposable vault with an isolated profile, and drives it over the Chrome DevTools Protocol. It never opens an existing vault or reads your Obsidian settings.
+
+```shell
+pnpm run build                        # the suites test the built main.js
+pnpm run test:e2e                     # all suites, default theme
+pnpm run test:e2e --theme Minimal     # with the pinned Minimal release
+pnpm run test:e2e --mobile            # under Obsidian's phone emulation
+pnpm run test:e2e --suite banners     # one suite: properties-fold or banners
+```
+
+Downloads, vaults and screenshots go to `build/e2e/`. The checks assert on the app's state and DOM; the screenshots are for a person to look at. Under `--mobile` the restart checks are skipped, because the emulation switch persists in the profile and makes restored tabs unreliable.
+
+Obsidian needs the NSS libraries (`libnss3`). Install them with `sudo apt-get install libnss3`, or without root:
+
+```shell
+apt-get download libnspr4 libnss3 && for d in *.deb; do dpkg-deb -x "$d" nss; done
+export OBSIDIAN_LD_LIBRARY_PATH="$PWD/nss/usr/lib/x86_64-linux-gnu"
+```
+
+The Testing workflow runs the suites in three variants - default theme, Minimal and phone emulation - and keeps the screenshots as a workflow artifact for 14 days.
+
+To move to a newer Obsidian or Minimal release, update the version, URL and digest together in `tests/e2e/obsidian.mjs` (GitHub shows each release asset's SHA-256) and run all three variants.
+
+### Manual testing in a vault
+
+Before a release, and for anything the harness does not cover - real devices, other themes, your own workflow:
 
 1. Run `pnpm run build`.
 2. Copy `main.js`, `manifest.json` and `styles.css` to `<test vault>/.obsidian/plugins/interface-toolkit/`, or symlink the folder to this repository.
@@ -95,6 +123,7 @@ Types describe the change; they do not trigger releases. Split mixed work into s
 | `banners`    | The banner feature                                           |
 | `settings`   | The settings model, normalization and settings tab           |
 | `core`       | Plugin lifecycle in `main.ts` and shared types and utilities |
+| `e2e`        | The acceptance test harness and suites in `tests/e2e/`       |
 | `build`      | esbuild, TypeScript, package and lockfile configuration      |
 | `release`    | Version bumping, release checks and the release workflow     |
 | `ci`         | The testing workflow, pre-commit and linter configuration    |

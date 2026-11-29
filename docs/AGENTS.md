@@ -10,6 +10,7 @@
 | Rebuild `main.js` on change                  | `pnpm run dev`               |
 | Type check, lint, test, build, release check | `pnpm run check`             |
 | Unit tests only                              | `pnpm run test`              |
+| Acceptance tests in Obsidian (after build)   | `pnpm run test:e2e`          |
 | Set a new version (edits files only)         | `pnpm run bump <x.y.z>`      |
 | Full gate before a commit                    | `pre-commit run --all-files` |
 
@@ -37,6 +38,7 @@ Run the full gate before every commit and run it again after a hook modifies fil
 - Undocumented Obsidian internals are reached only through the small adapters in `src/modules/*/internals.ts`, which check the shape they use and fail harmlessly. Re-verify them against a real Obsidian build when changing them.
 - Pure logic (resolution, settings normalization, paths) must not import `obsidian` at runtime - the `obsidian` package has no runtime code, so Vitest cannot load it. Type-only imports are fine.
 - No Node.js or Electron APIs: `isDesktopOnly` is `false`.
+- A change to behavior in Obsidian comes with a check in `tests/e2e/`, and `pnpm run test:e2e` must pass. The harness may only create vaults under `build/e2e/`; it must never open an existing vault.
 
 ## Security review rules
 
@@ -50,6 +52,7 @@ Run the full gate before every commit and run it again after a hook modifies fil
 | -------------------- | ----------------------------------------------------------------- |
 | `src/`               | Plugin sources; `main.ts` is the entry point bundled to `main.js` |
 | `tests/`             | Vitest unit tests for the pure modules                            |
+| `tests/e2e/`         | Acceptance tests in a headless Obsidian (`pnpm run test:e2e`)     |
 | `scripts/`           | Build, version-bump and release-check tooling                     |
 | `docs/`              | Repository documents                                              |
 | `.github/linters/`   | markdownlint, typos, gitleaks and zizmor configuration            |

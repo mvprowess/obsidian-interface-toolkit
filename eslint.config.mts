@@ -9,6 +9,7 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
+		'build',
 		'coverage',
 		'versions.json',
 		'main.js',
@@ -23,7 +24,10 @@ export default defineConfig(
 			},
 			parserOptions: {
 				projectService: {
-					allowDefaultProject: ['eslint.config.mts', 'manifest.json', 'scripts/*.mjs'],
+					// JavaScript tooling outside tsconfig.json is linted through
+					// the default project; the count is raised to cover it all.
+					allowDefaultProject: ['eslint.config.mts', 'manifest.json', 'scripts/*.mjs', 'tests/e2e/*.mjs'],
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.json'],
@@ -32,9 +36,9 @@ export default defineConfig(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		// Repository tooling runs under Node.js, not inside Obsidian, and
-		// reports to the terminal.
-		files: ['scripts/**/*.mjs'],
+		// Repository tooling and the e2e harness run under Node.js, not
+		// inside Obsidian, and report to the terminal.
+		files: ['scripts/**/*.mjs', 'tests/e2e/**/*.mjs'],
 		languageOptions: {
 			globals: {
 				...globals.node,
@@ -43,6 +47,8 @@ export default defineConfig(
 		rules: {
 			'no-console': 'off',
 			'obsidianmd/rule-custom-message': 'off',
+			// requestUrl exists only inside Obsidian; Node.js has fetch.
+			'no-restricted-globals': 'off',
 		},
 	},
 	{
