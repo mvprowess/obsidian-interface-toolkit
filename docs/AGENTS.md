@@ -31,10 +31,10 @@ Run the full gate before every commit and run it again after a hook modifies fil
 
 - `manifest.json` `id` is `interface-toolkit` and never changes. Command IDs are stable once released.
 - Keep `minAppVersion` at or above the newest `@since` of every API used, and update `versions.json` with it.
-- `main.ts` holds plugin lifecycle only. Each feature is a child `Component` under `src/features/`; disabling it unloads the component, so every listener, timer and DOM change must be registered with `register*`, `registerEvent` or undone in `onunload`.
+- `main.ts` holds plugin lifecycle only. Each feature is provided by a module: a child `Component` under `src/modules/`. Disabling a feature unloads its module, so every listener, timer and DOM change must be registered with `register*`, `registerEvent` or undone in `onunload`.
 - The plugin never writes to notes and never makes network requests. It reads the metadata cache and vault files, and writes only its own `data.json`.
 - No polling and no document-wide `MutationObserver`. React to workspace, vault and metadata-cache events, and touch only the open Markdown tabs.
-- Undocumented Obsidian internals are reached only through the small adapters in `src/features/*/internals.ts`, which check the shape they use and fail harmlessly. Re-verify them against a real Obsidian build when changing them.
+- Undocumented Obsidian internals are reached only through the small adapters in `src/modules/*/internals.ts`, which check the shape they use and fail harmlessly. Re-verify them against a real Obsidian build when changing them.
 - Pure logic (resolution, settings normalization, paths) must not import `obsidian` at runtime - the `obsidian` package has no runtime code, so Vitest cannot load it. Type-only imports are fine.
 - No Node.js or Electron APIs: `isDesktopOnly` is `false`.
 

@@ -6,7 +6,7 @@ import {
 	readOverride,
 	rebaseFolderBanners,
 	resolveImage,
-} from '../src/features/banners/resolve';
+} from '../src/modules/banners/resolve';
 import type { FolderBanner } from '../src/settings/settings';
 import { rebasePath } from '../src/utils/paths';
 

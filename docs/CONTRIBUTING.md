@@ -11,20 +11,20 @@ How to build, test and change Interface Toolkit. Read the [Architecture][archite
 
 ## 🗂️ Repository Layout
 
-| Path                 | Holds                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `src/main.ts`        | Plugin lifecycle: settings, the settings tab, starting and stopping features       |
-| `src/features/`      | One directory per feature; each feature is an Obsidian `Component`                 |
-| `src/settings/`      | The settings model with its normalization, and the settings tab                    |
-| `src/utils/`         | Small pure helpers shared by features                                              |
-| `tests/`             | Vitest unit tests for the modules that do not depend on the running app            |
-| `scripts/`           | `build.mjs` (esbuild), `version-bump.mjs`, `check-release.mjs`                     |
-| `styles.css`         | The plugin stylesheet                                                              |
-| `manifest.json`      | Plugin identity and version, read by Obsidian                                      |
-| `versions.json`      | Each released version's minimum Obsidian version, read by the community directory  |
-| `eslint.config.mts`  | ESLint with `eslint-plugin-obsidianmd`, kept at the root where ESLint discovers it |
-| `.github/linters/`   | markdownlint, typos, gitleaks and zizmor configuration                             |
-| `.github/workflows/` | `testing.yaml` and `release.yaml`                                                  |
+| Path                 | Holds                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `src/main.ts`        | Plugin lifecycle: settings, the settings tab, starting and stopping modules            |
+| `src/modules/`       | One directory per module; each module is an Obsidian `Component` providing one feature |
+| `src/settings/`      | The settings model with its normalization, and the settings tab                        |
+| `src/utils/`         | Small pure helpers shared by modules                                                   |
+| `tests/`             | Vitest unit tests for the modules that do not depend on the running app                |
+| `scripts/`           | `build.mjs` (esbuild), `version-bump.mjs`, `check-release.mjs`                         |
+| `styles.css`         | The plugin stylesheet                                                                  |
+| `manifest.json`      | Plugin identity and version, read by Obsidian                                          |
+| `versions.json`      | Each released version's minimum Obsidian version, read by the community directory      |
+| `eslint.config.mts`  | ESLint with `eslint-plugin-obsidianmd`, kept at the root where ESLint discovers it     |
+| `.github/linters/`   | markdownlint, typos, gitleaks and zizmor configuration                                 |
+| `.github/workflows/` | `testing.yaml` and `release.yaml`                                                      |
 
 ## ⚒️ Building and Testing
 

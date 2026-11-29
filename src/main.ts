@@ -1,19 +1,19 @@
 import { Component, Plugin } from 'obsidian';
-import { BannerFeature } from './features/banners/banners';
-import { PropertiesFoldFeature } from './features/properties-fold/properties-fold';
+import { BannerModule } from './modules/banners/banners';
+import { PropertiesFoldModule } from './modules/properties-fold/properties-fold';
 import { InterfaceToolkitSettings, normalizeSettings } from './settings/settings';
 import { InterfaceToolkitSettingTab } from './settings/tab';
 import type { ToolkitHost } from './types';
 
 export default class InterfaceToolkitPlugin extends Plugin implements ToolkitHost {
 	settings!: InterfaceToolkitSettings;
-	private propertiesFold: PropertiesFoldFeature | null = null;
-	private banners: BannerFeature | null = null;
+	private propertiesFold: PropertiesFoldModule | null = null;
+	private banners: BannerModule | null = null;
 
 	async onload(): Promise<void> {
 		this.settings = normalizeSettings(await this.loadData());
 		this.addSettingTab(new InterfaceToolkitSettingTab(this.app, this));
-		this.applyFeatures();
+		this.applyModules();
 	}
 
 	async saveSettings(): Promise<void> {
@@ -21,19 +21,19 @@ export default class InterfaceToolkitPlugin extends Plugin implements ToolkitHos
 	}
 
 	/**
-	 * Starts or stops each feature to match its setting, and lets running
-	 * features pick up changed options. A feature is a child component:
+	 * Starts or stops each module to match its setting, and lets running
+	 * modules pick up changed options. A module is a child component:
 	 * stopping it unloads the component, which removes everything it
-	 * registered and runs its own cleanup. Features are also unloaded with
+	 * registered and runs its own cleanup. Modules are also unloaded with
 	 * the plugin.
 	 */
-	applyFeatures(): void {
+	applyModules(): void {
 		this.propertiesFold = this.toggle(
 			this.propertiesFold,
 			this.settings.propertiesFold.enabled,
-			() => new PropertiesFoldFeature(this),
+			() => new PropertiesFoldModule(this),
 		);
-		this.banners = this.toggle(this.banners, this.settings.banners.enabled, () => new BannerFeature(this));
+		this.banners = this.toggle(this.banners, this.settings.banners.enabled, () => new BannerModule(this));
 		this.banners?.refresh();
 	}
 

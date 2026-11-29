@@ -1,7 +1,7 @@
 import type { MarkdownView, WorkspaceLeaf } from 'obsidian';
 
 // Obsidian has no public API for folding Properties. This module is the only
-// place the feature touches undocumented app internals; each accessor checks
+// place the module touches undocumented app internals; each accessor checks
 // the shape it needs and reports "unsupported" instead of throwing, so a
 // changed Obsidian release degrades to "Properties are not folded". Checked
 // against Obsidian 1.15.1.

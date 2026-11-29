@@ -1,5 +1,5 @@
 import { App, getLinkpath, normalizePath, Setting, TFile, TFolder } from 'obsidian';
-import { IMAGE_EXTENSIONS } from '../features/banners/resolve';
+import { IMAGE_EXTENSIONS } from '../modules/banners/resolve';
 import { normalizeFolderPath } from '../utils/paths';
 import { BANNER_HEIGHT_MAX, BANNER_HEIGHT_MIN, DEFAULT_SETTINGS, type BannerSettings, type FolderBanner } from './settings';
 import { FolderSuggest, ImageSuggest } from './suggest';

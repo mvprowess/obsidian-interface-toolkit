@@ -1,5 +1,5 @@
 import { AbstractInputSuggest, App, TFile, TFolder } from 'obsidian';
-import { IMAGE_EXTENSIONS } from '../features/banners/resolve';
+import { IMAGE_EXTENSIONS } from '../modules/banners/resolve';
 
 /** Maximum suggestions shown; the list is filtered as the user types. */
 const LIMIT = 50;

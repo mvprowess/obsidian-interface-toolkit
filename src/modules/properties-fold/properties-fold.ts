@@ -18,14 +18,14 @@ const MAX_RETRIES = 100;
  * keeps the same `TFile`, so it does not refold either. Opening another note
  * in the tab and coming back counts as a new open and folds again.
  *
- * The feature reacts to workspace events, walking the open Markdown tabs; it
+ * The module reacts to workspace events, walking the open Markdown tabs; it
  * does not observe the DOM. The only timer is a short retry while a tab is
  * still opening its note, which stops once the tab has loaded.
  */
-export class PropertiesFoldFeature extends Component {
+export class PropertiesFoldModule extends Component {
 	/** The file each view was last handled for. */
 	private readonly handled = new WeakMap<MarkdownView, TFile>();
-	/** Notes created while the feature is active and not yet opened. */
+	/** Notes created while the module is active and not yet opened. */
 	private readonly created = new WeakSet<TFile>();
 	private active = false;
 	private retryTimer: number | null = null;
@@ -39,7 +39,7 @@ export class PropertiesFoldFeature extends Component {
 		this.active = true;
 		const { workspace, vault } = this.host.app;
 		workspace.onLayoutReady(() => {
-			// The feature may have been disabled before the layout finished.
+			// The module may have been disabled before the layout finished.
 			if (!this.active) return;
 			// Registered only after layout-ready: during startup Obsidian
 			// reports every existing file as created.

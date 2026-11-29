@@ -2,7 +2,7 @@
 
 Interface Toolkit is an Obsidian community plugin written in TypeScript and bundled by esbuild into a single `main.js`. It is a bundle of independently optional, local interface features: Properties folding and banners.
 
-The plugin entry point owns settings and lifecycle; each feature is a self-contained Obsidian `Component` that is started and stopped as its setting changes. Nothing writes to notes, and nothing leaves the device.
+The plugin entry point owns settings and lifecycle; each feature is provided by a module, a self-contained Obsidian `Component` under `src/modules/` that is started and stopped as its feature's setting changes. Nothing writes to notes, and nothing leaves the device.
 
 ## Repository Layout
 
@@ -10,21 +10,21 @@ See the layout table in the [Contributing Guidelines][contributing].
 
 ## Plugin Lifecycle
 
-`src/main.ts` loads the settings, registers the settings tab and calls `applyFeatures()`, which compares each feature's `enabled` setting with whether it is running:
+`src/main.ts` loads the settings, registers the settings tab and calls `applyModules()`, which compares each feature's `enabled` setting with whether its module is running:
 
-- Enabling adds the feature as a child component of the plugin, which loads it.
-- Disabling removes the child, which unloads it: Obsidian detaches every event registered through `registerEvent` and the feature undoes its own work in `onunload`.
-- Unloading the plugin unloads every running feature the same way.
+- Enabling a feature adds its module as a child component of the plugin, which loads it.
+- Disabling removes the child, which unloads it: Obsidian detaches every event registered through `registerEvent` and the module undoes its own work in `onunload`.
+- Unloading the plugin unloads every running module the same way.
 
-Features read the settings object live through `ToolkitHost` (`src/types.ts`) and never hold a copy, so a changed option takes effect on the feature's next reaction.
+Modules read the settings object live through `ToolkitHost` (`src/types.ts`) and never hold a copy, so a changed option takes effect on the module's next reaction.
 
 ## Settings
 
-The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/settings/settings.ts`) builds a complete settings object from whatever was stored: a missing or mistyped field takes its default and unknown fields are dropped, so a hand-edited or older `data.json` cannot put the plugin in an undefined state. The settings tab saves after every change and calls `applyFeatures()`.
+The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/settings/settings.ts`) builds a complete settings object from whatever was stored: a missing or mistyped field takes its default and unknown fields are dropped, so a hand-edited or older `data.json` cannot put the plugin in an undefined state. The settings tab saves after every change and calls `applyModules()`.
 
 ## Properties Folding
 
-`src/features/properties-fold/` folds the in-document Properties of a note when it opens.
+`src/modules/properties-fold/` folds the in-document Properties of a note when it opens.
 
 ### Properties folding behavior
 
@@ -32,18 +32,18 @@ The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/setti
 - Renaming the open note does not count as opening a new one. Opening another note in the tab and coming back does, and folds again.
 - Every open Markdown tab is covered, not only the active one: notes opened in splits or background tabs are folded when they load, and expanded notes in other tabs are not touched.
 - Notes restored on startup are folded once the workspace layout is ready. Enabling the feature, or the plugin, while notes are open folds those notes once.
-- With **Keep new notes expanded** on (the default), a note created while the feature is running opens expanded the first time, so its properties can be filled in. It folds like any other note on its next open. Notes created by another device and arriving through sync count as new as well, because Obsidian reports them the same way.
+- With **Keep new notes expanded** on (the default), a note created while the feature is enabled opens expanded the first time, so its properties can be filled in. It folds like any other note on its next open. Notes created by another device and arriving through sync count as new as well, because Obsidian reports them the same way.
 - Disabling the feature stops further folding and leaves every open note as it is.
 
 ### Properties folding mechanism
 
-The feature listens to the workspace `file-open` and `layout-change` events. Each reaction walks the open Markdown tabs and compares each `MarkdownView` with the `TFile` it was last handled for (a `WeakMap`, so closed tabs are not retained). Tabs Obsidian has not loaded yet (deferred background tabs) are skipped and handled when they load.
+The module listens to the workspace `file-open` and `layout-change` events. Each reaction walks the open Markdown tabs and compares each `MarkdownView` with the `TFile` it was last handled for (a `WeakMap`, so closed tabs are not retained). Tabs Obsidian has not loaded yet (deferred background tabs) are skipped and handled when they load.
 
 Obsidian restores a note's saved fold state at the end of opening it, which would undo a fold applied while the tab is still opening. Such a tab is skipped and re-checked after 50 ms, for at most 5 seconds; this timer exists only while a tab is opening and is cleared on unload. There is no polling otherwise and no `MutationObserver`.
 
 ### Properties folding internals
 
-Obsidian has no public API for folding Properties. `src/features/properties-fold/internals.ts` is the only code that touches undocumented internals, all checked against Obsidian 1.15.1:
+Obsidian has no public API for folding Properties. `src/modules/properties-fold/internals.ts` is the only code that touches undocumented internals, all checked against Obsidian 1.15.1:
 
 | Internal                                    | Used for                                                                 |
 | ------------------------------------------- | ------------------------------------------------------------------------ |
@@ -57,7 +57,7 @@ Because the plugin folds with Obsidian's non-recording call, it never changes Ob
 
 ## Banners
 
-`src/features/banners/` shows a vault image above the inline title of each open note that has one. The plugin never writes to notes for this: it reads the metadata cache and the settings.
+`src/modules/banners/` shows a vault image above the inline title of each open note that has one. The plugin never writes to notes for this: it reads the metadata cache and the settings.
 
 ### Choosing the banner
 
@@ -73,7 +73,7 @@ Selection is pure logic in `resolve.ts`, unit-tested without Obsidian:
 
 ### Rendering
 
-`BannerFeature` (`banners.ts`) owns one `BannerView` (`banner-view.ts`) per open `MarkdownView`. Each refresh walks the open Markdown tabs and, per tab, removes the banner when none applies, or creates or updates it and places it immediately before the inline title.
+`BannerModule` (`banners.ts`) owns one `BannerView` (`banner-view.ts`) per open `MarkdownView`. Each refresh walks the open Markdown tabs and, per tab, removes the banner when none applies, or creates or updates it and places it immediately before the inline title.
 
 Obsidian moves the inline title between reading view and Live Preview, so placing the banner relative to it covers both modes; with the inline title hidden by the app setting, the banner still shows in the same place. The order is banner, inline title, Properties.
 
@@ -96,7 +96,7 @@ Deleting a mapped image leaves the mapping in place; the settings tab marks a ma
 
 ### Banner internals
 
-`src/features/banners/internals.ts` reads the undocumented `MarkdownView.inlineTitleEl` field and falls back to the `.inline-title` element in the view, the class themes also target. Checked against Obsidian 1.15.1 with the default theme and Minimal 9.1.4.
+`src/modules/banners/internals.ts` reads the undocumented `MarkdownView.inlineTitleEl` field and falls back to the `.inline-title` element in the view, the class themes also target. Checked against Obsidian 1.15.1 with the default theme and Minimal 9.1.4.
 
 ## Build and Distribution
 

@@ -2,7 +2,7 @@ import type { FolderBanner } from '../../settings/settings';
 import { folderDepth, isWithinFolder, parentFolder } from '../../utils/paths';
 
 // Banner selection, kept free of runtime Obsidian imports so it can be unit
-// tested. The feature supplies what Obsidian knows - the frontmatter value,
+// tested. The module supplies what Obsidian knows - the frontmatter value,
 // the link Obsidian parsed from it, and file lookups - as plain values and
 // functions.
 

@@ -22,10 +22,10 @@ export class InterfaceToolkitSettingTab extends PluginSettingTab {
 		});
 	}
 
-	/** Saves the settings and starts, stops or refreshes features to match them. */
+	/** Saves the settings and starts, stops or refreshes modules to match them. */
 	private async commit(): Promise<void> {
 		await this.plugin.saveSettings();
-		this.plugin.applyFeatures();
+		this.plugin.applyModules();
 	}
 
 	private displayPropertiesFold(containerEl: HTMLElement): void {

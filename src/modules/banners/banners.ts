@@ -9,13 +9,13 @@ import { chooseBanner, IMAGE_EXTENSIONS, readOverride, rebaseFolderBanners, reso
  * Shows a vault image above the inline title of each open note that has one,
  * chosen from the note's banner property or its folder default.
  *
- * The feature never writes to notes. It works only on the open Markdown
+ * The module never writes to notes. It works only on the open Markdown
  * tabs: each reaction to a workspace, metadata or vault event recomputes the
  * banner of those tabs and adds, updates, moves or removes one element per
  * tab. Nothing is scanned and no image is loaded for notes that are not
  * open.
  */
-export class BannerFeature extends Component {
+export class BannerModule extends Component {
 	private readonly banners = new Map<MarkdownView, BannerView>();
 	/** Paths of the images currently shown, to tell which vault events matter. */
 	private shownImages = new Set<string>();
@@ -29,7 +29,7 @@ export class BannerFeature extends Component {
 		this.active = true;
 		const { workspace, metadataCache, vault } = this.host.app;
 		workspace.onLayoutReady(() => {
-			// The feature may have been disabled before the layout finished.
+			// The module may have been disabled before the layout finished.
 			if (!this.active) return;
 			this.registerEvent(workspace.on('layout-change', () => this.refresh()));
 			this.registerEvent(workspace.on('file-open', () => this.refresh()));
