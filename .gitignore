@@ -1,22 +1,75 @@
-# vscode
-.vscode 
+# .gitignore - obsidian-interface-toolkit
 
-# Intellij
+###> general/ai ###
+
+# personal harness settings
+.claude/
+.codex/
+.agents/
+.openaxis/
+.omc/
+.omx/
+
+# assistants and IDEs
+.cursor/
+.windsurf/
+.cline/
+.roo/
+.aide/
+.cody/
+.continue/
+
+# local integrations
+.ollama/
+.openwebui/
+.crewai/
+.autogen/
+###>
+
+###> general/editors ###
+
+# IntelliJ IDEA
+.idea/
 *.iml
-.idea
 
-# npm
-node_modules
+# VS Code
+.vscode/
 
-# Don't include the compiled main.js file in the repo.
-# They should be uploaded to GitHub releases instead.
-main.js
+# macOS Finder view state
+.DS_Store
+###>
 
-# Exclude sourcemaps
+###> general/secret ###
+
+# Real data, private drafts and scratch scripts. Gitignored does not mean
+# safe to disclose: nothing from here is quoted in commits or issues.
+/secrets/
+.env
+.env.*
+!.env.example
+###>
+
+###> source/temp ###
+
+# distribution
+/dist/
+/build/
+###>
+
+###> source/node ###
+
+/node_modules/
+/coverage/
+###>
+
+###> source/obsidian ###
+
+# The bundle is a release asset, built by the release workflow; it is never
+# committed.
+/main.js
 *.map
 
-# obsidian
-data.json
-
-# Exclude macOS Finder (System Explorer) View States
-.DS_Store
+# Plugin settings written by Obsidian when the repository is used directly as
+# a plugin folder inside a development vault.
+/data.json
+###>

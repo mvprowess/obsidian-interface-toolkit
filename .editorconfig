@@ -9,3 +9,9 @@ indent_style = tab
 indent_size = 4
 quote_type = single
 tab_width = 4
+
+# Prettier formats these and reads this file; YAML cannot use tabs, and
+# tab-indented Markdown lists render inconsistently.
+[*.{md,yml,yaml}]
+indent_style = space
+indent_size = 2

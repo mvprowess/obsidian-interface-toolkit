@@ -1,3 +1,6 @@
+// ESLint stays at the repository root rather than in .github/linters/: editor
+// integrations and a bare `eslint .` discover the flat config only here, and
+// the official Obsidian review rules must apply to every invocation.
 import obsidianmd from 'eslint-plugin-obsidianmd';
 import globals from 'globals';
 import { globalIgnores, defineConfig } from 'eslint/config';
@@ -6,12 +9,11 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
-		'esbuild.config.mjs',
-		'version-bump.mjs',
+		'coverage',
 		'versions.json',
 		'main.js',
 		'package.json',
-		'package-lock.json',
+		'pnpm-lock.yaml',
 		'tsconfig.json',
 	]),
 	{
@@ -21,7 +23,7 @@ export default defineConfig(
 			},
 			parserOptions: {
 				projectService: {
-					allowDefaultProject: ['eslint.config.mts', 'manifest.json'],
+					allowDefaultProject: ['eslint.config.mts', 'manifest.json', 'scripts/*.mjs'],
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.json'],
@@ -29,4 +31,27 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		// Repository tooling runs under Node.js, not inside Obsidian, and
+		// reports to the terminal.
+		files: ['scripts/**/*.mjs'],
+		languageOptions: {
+			globals: {
+				...globals.node,
+			},
+		},
+		rules: {
+			'no-console': 'off',
+			'obsidianmd/rule-custom-message': 'off',
+		},
+	},
+	{
+		// The settings tab renders imperatively with display() so the plugin
+		// keeps working on Obsidian releases older than the declarative
+		// settings API (1.13.0), which manifest.json minAppVersion allows.
+		files: ['src/settings/tab.ts'],
+		rules: {
+			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+		},
+	},
 );

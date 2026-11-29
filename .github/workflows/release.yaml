@@ -1,0 +1,74 @@
+name: 'Release'
+
+# Pushing a tag is the release act. The tag must equal manifest.json's version
+# with no "v" prefix; the check below refuses anything else. The release is
+# created as a draft, and publishing it is a separate manual step - see
+# docs/CONTRIBUTING.md.
+on:
+  push:
+    tags:
+      - '*'
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# Never cancelled: a half-finished run could leave a draft release behind.
+concurrency:
+  group: '${{ github.workflow }}@${{ github.ref }}'
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and draft the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft release
+      id-token: write # sign the provenance attestation
+      attestations: write # store the provenance attestation
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No dependency cache: a cache restored from another workflow run is an
+      # input the release build would otherwise trust. setup-node enables one
+      # by itself when package.json names a packageManager.
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build plugin
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run check
+
+      - name: Check the tag against the manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/check-release.mjs "$TAG"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            main.js
+            styles.css
+
+      - name: Create draft release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --title="$TAG" \
+            --draft \
+            main.js manifest.json styles.css

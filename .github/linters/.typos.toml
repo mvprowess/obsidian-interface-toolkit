@@ -1,0 +1,6 @@
+# Identifiers that are correct here are allowed one by one, each with a
+# comment saying why, never by a blanket pattern - a broad rule would also
+# hide real typos in real words.
+
+[files]
+extend-exclude = ["pnpm-lock.yaml"]

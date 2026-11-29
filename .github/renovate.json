@@ -1,0 +1,23 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":enablePreCommit"],
+	"assignees": ["MVProwess"],
+	"packageRules": [
+		{
+			"matchManagers": ["github-actions"],
+			"matchUpdateTypes": ["major"],
+			"minimumReleaseAge": "14 days",
+			"description": "A major action release waits two weeks before it is proposed, which is about how long a first patch release takes to appear. The action that builds release assets is the wrong place to be first. Minor and patch updates are not delayed."
+		},
+		{
+			"matchPackageNames": ["eslint", "@eslint/**", "typescript-eslint", "eslint-plugin-obsidianmd"],
+			"groupName": "eslint",
+			"description": "The Obsidian rule set peers on ESLint and typescript-eslint, so they are updated together or the lint job fails on a peer mismatch."
+		},
+		{
+			"matchPackageNames": ["obsidian"],
+			"description": "The Obsidian API typings decide which APIs type-check. An update is reviewed by hand against manifest.json minAppVersion, so it is never merged automatically.",
+			"automerge": false
+		}
+	]
+}

@@ -1,0 +1,147 @@
+# `obsidian-interface-toolkit` Contributing Guidelines
+
+How to build, test and change Interface Toolkit. Read the [Architecture][architecture] for how the plugin is put together.
+
+## 🧰 Prerequisites
+
+- [Node.js][nodejs] 22.12 or newer - Vitest does not run on older releases.
+- [pnpm][pnpm] 10, the version named in `package.json` `packageManager`. It is the only package manager; `pnpm-lock.yaml` is the only lockfile.
+- [pre-commit][precommit] and [Bun][bun], for the hooks every commit runs. Bun runs Prettier.
+- An Obsidian installation and a disposable test vault for acceptance testing. Do not test against a vault whose notes matter.
+
+## 🗂️ Repository Layout
+
+| Path                 | Holds                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `src/main.ts`        | Plugin lifecycle: settings, the settings tab, starting and stopping features       |
+| `src/features/`      | One directory per feature; each feature is an Obsidian `Component`                 |
+| `src/settings/`      | The settings model with its normalization, and the settings tab                    |
+| `src/utils/`         | Small pure helpers shared by features                                              |
+| `tests/`             | Vitest unit tests for the modules that do not depend on the running app            |
+| `scripts/`           | `build.mjs` (esbuild), `version-bump.mjs`, `check-release.mjs`                     |
+| `styles.css`         | The plugin stylesheet                                                              |
+| `manifest.json`      | Plugin identity and version, read by Obsidian                                      |
+| `versions.json`      | Each released version's minimum Obsidian version, read by the community directory  |
+| `eslint.config.mts`  | ESLint with `eslint-plugin-obsidianmd`, kept at the root where ESLint discovers it |
+| `.github/linters/`   | markdownlint, typos, gitleaks and zizmor configuration                             |
+| `.github/workflows/` | `testing.yaml` and `release.yaml`                                                  |
+
+## ⚒️ Building and Testing
+
+```shell
+pnpm install          # dependencies
+pnpm run dev          # rebuild main.js on every change, with an inline source map
+pnpm run build        # type check, then a minified production main.js
+pnpm run test         # Vitest unit tests
+pnpm run lint         # ESLint with the official Obsidian review rules
+pnpm run check        # all of the above plus the release metadata check
+```
+
+Before committing, run `pre-commit run --all-files`, and run it again after a hook modifies files until two runs in a row are clean. The `plugin-check` hook runs `pnpm run check`, so the gate covers the code as well as formatting.
+
+### Unit tests
+
+Unit tests cover the modules with real decision logic and no dependency on the running app: settings normalization, folder paths and banner resolution. They import no runtime code from `obsidian`; app objects are replaced by plain functions passed in by the caller.
+
+### Acceptance testing in Obsidian
+
+Behavior that depends on Obsidian itself - workspace events, the Properties editor, rendering in reading view and Live Preview - is checked in a running app:
+
+1. Run `pnpm run build`.
+2. Copy `main.js`, `manifest.json` and `styles.css` to `<test vault>/.obsidian/plugins/interface-toolkit/`, or symlink the folder to this repository.
+3. Reload Obsidian, then enable **Interface Toolkit** in **Settings → Community plugins**.
+4. Walk through the behavior described in the [Architecture][architecture] for the feature being changed, in both reading view and Live Preview, with the default theme and with any theme the change targets.
+
+The scenarios that have not yet been checked in a real app are listed in the [TODO][todo].
+
+## ℹ️ Commit Message Format
+
+Commits follow [Conventional Commits][conventional_commits], with one addition: the body opens with objective bullet points. Every line wraps at 72 columns.
+
+```text
+<type>(<scope>): <summary>
+
+- <objective change>
+- <objective change>
+
+<one objective paragraph: why the change was needed>
+
+Fixes #<issue>
+BREAKING CHANGE: <what breaks and how to migrate>
+```
+
+### Header
+
+The type is lowercase, the summary imperative and lowercase, with no trailing period.
+
+| Type       | Use                                  |
+| ---------- | ------------------------------------ |
+| `feat`     | A new feature                        |
+| `fix`      | A bug fix                            |
+| `docs`     | Documentation only                   |
+| `refactor` | A change that neither fixes nor adds |
+| `test`     | Tests only                           |
+| `build`    | The build system or dependencies     |
+| `ci`       | The CI configuration                 |
+| `chore`    | Anything else                        |
+
+Types describe the change; they do not trigger releases. Split mixed work into separate commits.
+
+### Scopes
+
+| Scope        | Covers                                                       |
+| ------------ | ------------------------------------------------------------ |
+| `properties` | The Properties folding feature                               |
+| `banners`    | The banner feature                                           |
+| `settings`   | The settings model, normalization and settings tab           |
+| `core`       | Plugin lifecycle in `main.ts` and shared types and utilities |
+| `build`      | esbuild, TypeScript, package and lockfile configuration      |
+| `release`    | Version bumping, release checks and the release workflow     |
+| `ci`         | The testing workflow, pre-commit and linter configuration    |
+| `docs`       | Repository documents                                         |
+
+### Body
+
+Required for every type except `docs`. The bullets state what changed; the closing paragraph states why. Neither narrates how the change was found.
+
+### Footer
+
+Footers hold only `Fixes #<issue>` and `Closes #<issue>` references and `BREAKING CHANGE: <what breaks and how to migrate>`.
+
+## 📦 Releasing
+
+> [!IMPORTANT]
+> Releases are manual. There is no semantic-release, no `.releaserc` and no release triggered by commit messages. A release happens only when a maintainer pushes a version tag.
+
+Obsidian finds a release by the tag equal to `manifest.json` `version`, without a `v` prefix, and downloads `main.js`, `manifest.json` and `styles.css` attached to it as individual assets. The community directory reads `versions.json` to offer each user the newest version their Obsidian supports.
+
+1. Choose the version. While the plugin is `0.x`, any release may change behavior.
+2. If the release uses a newer Obsidian API, raise `minAppVersion` in `manifest.json` first.
+3. Run `pnpm run bump <x.y.z>`. It sets the version in `package.json` and `manifest.json` and maps it to `minAppVersion` in `versions.json`. It neither commits nor tags.
+4. Run `pre-commit run --all-files`, then commit: `chore(release): set version <x.y.z>`.
+5. Tag the commit with the bare version and push the tag: `git tag <x.y.z> && git push origin <x.y.z>`.
+6. The Release workflow builds the plugin, runs `scripts/check-release.mjs` against the tag, attests `main.js` and `styles.css`, and creates a **draft** GitHub release with the three assets.
+7. Review the draft - assets present, notes written - and publish it on GitHub.
+
+Submitting the plugin to, or updating it in, the community directory is a separate manual step through [`obsidianmd/obsidian-releases`][obsidian_releases].
+
+## ✅ How to Contribute
+
+1. Open an issue describing the problem before a large change.
+2. Fork the repository and create a branch for one logical unit of work.
+3. Make the change, update the documentation in the same commit, and run the checks above.
+4. Open a pull request whose title is a valid commit header. Add commits rather than force-pushing while it is under review.
+
+<!-- File references -->
+
+[architecture]: ARCHITECTURE.md
+[todo]: TODO.md
+
+<!-- Third-party -->
+
+[nodejs]: https://nodejs.org/
+[pnpm]: https://pnpm.io/
+[precommit]: https://pre-commit.com/
+[bun]: https://bun.sh/
+[conventional_commits]: https://www.conventionalcommits.org/en/v1.0.0/
+[obsidian_releases]: https://github.com/obsidianmd/obsidian-releases
