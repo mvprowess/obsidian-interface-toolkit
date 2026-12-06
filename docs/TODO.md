@@ -29,6 +29,7 @@ Behavior that is implemented but has not been checked in a real Obsidian install
 
 ## 💡 Ideas
 
+- An option to keep each note's manual Properties fold state, so a note expanded by hand opens expanded next time, instead of folding on every open.
 - A per-note banner position override. It would need a second property; folder-level positioning may be enough in practice.
 - Using the banner property as the cover image of Bases card views, so one property serves both. To be confirmed against Bases.
 
