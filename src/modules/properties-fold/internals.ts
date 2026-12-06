@@ -1,10 +1,10 @@
-import type { MarkdownView, WorkspaceLeaf } from 'obsidian';
+import { MarkdownView, type WorkspaceLeaf } from 'obsidian';
 
-// Obsidian has no public API for folding Properties. This module is the only
-// place the module touches undocumented app internals; each accessor checks
-// the shape it needs and reports "unsupported" instead of throwing, so a
-// changed Obsidian release degrades to "Properties are not folded". Checked
-// against Obsidian 1.15.1.
+// Obsidian has no public API for folding Properties. This file is the only
+// place the module touches undocumented app internals or wraps app code; each
+// accessor checks the shape it needs and reports "unsupported" instead of
+// throwing, so a changed Obsidian release degrades to "Properties are not
+// folded". Checked against Obsidian 1.15.1.
 
 /**
  * The in-document Properties editor, held by `MarkdownView` as the
@@ -47,4 +47,44 @@ export function collapseProperties(view: MarkdownView): boolean {
  */
 export function isLeafLoading(leaf: WorkspaceLeaf): boolean {
 	return (leaf as unknown as { working?: unknown }).working === true;
+}
+
+type SetViewData = (this: MarkdownView, data: string, clear: boolean) => void;
+
+/**
+ * Runs `after(view)` each time a Markdown view loads a different note, inside
+ * the same synchronous call in which Obsidian applies the note's saved fold
+ * state - before anything is drawn. Folding from there shows no expanded
+ * frame first, unlike folding from a workspace event, which runs after the
+ * note has been drawn.
+ *
+ * `setViewData(data, clear)` is public `TextFileView` API; `clear` is true
+ * when the view is loading a different file. The hook wraps the method on
+ * `MarkdownView.prototype`: Obsidian's implementation always runs first and
+ * unchanged, and an error in `after` is contained so it cannot break opening a
+ * note. The returned function removes the hook. If another plugin wrapped the
+ * method after this one, the original cannot be put back without dropping
+ * that plugin's wrapper, so this one stays in place as a pass-through.
+ *
+ * Returns null, installing nothing, when the method is not there to wrap.
+ */
+export function hookViewDataLoad(after: (view: MarkdownView) => void): (() => void) | null {
+	const proto = MarkdownView.prototype as unknown as { setViewData?: unknown };
+	const original = proto.setViewData;
+	if (typeof original !== 'function') return null;
+	let active = true;
+	const wrapper = function (this: MarkdownView, data: string, clear: boolean): void {
+		(original as SetViewData).call(this, data, clear);
+		if (!active || !clear) return;
+		try {
+			after(this);
+		} catch {
+			// Folding is cosmetic; never let it interfere with loading a note.
+		}
+	};
+	proto.setViewData = wrapper;
+	return () => {
+		active = false;
+		if (proto.setViewData === wrapper) proto.setViewData = original;
+	};
 }

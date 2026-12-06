@@ -33,6 +33,10 @@ const NOTES = {
 	'D.md': note('status: draft', 'D'),
 	'E.md': note('status: draft', 'E'),
 	'F.md': note('status: draft', 'F'),
+	'G.md': note('status: draft', 'G'),
+	'H.md': note('status: draft', 'H'),
+	'I.md': note('status: draft', 'I'),
+	'J.md': note('status: draft', 'J'),
 };
 
 export async function run({ binary, check, mobile }) {
@@ -48,10 +52,13 @@ export async function run({ binary, check, mobile }) {
 			await settle();
 			return state(leafFor('A.md'));`);
 		check('baseline: without the plugin a note opens expanded', r.collapsed === false, JSON.stringify(r));
+		// Obsidian's own method, to check that the module's hook comes off again.
+		await step(`window.__originalSetViewData = Object.getPrototypeOf(leafFor('A.md').view).setViewData; return true;`);
 
 		await enablePlugin(app.evaluate);
 		r = await step(`return state(leafFor('A.md'));`);
 		check('enabling the plugin folds the open note', r.collapsed && r.cls, JSON.stringify(r));
+
 
 		r = await step(`
 			await leafFor('A.md').openFile(app.vault.getFileByPath('B.md'));
@@ -150,13 +157,17 @@ export async function run({ binary, check, mobile }) {
 			}
 			await settle();
 			const cycled = count();
+			const proto = Object.getPrototypeOf(app.workspace.getLeavesOfType('markdown').find((l) => l.view.file).view);
+			const hooked = proto.setViewData !== window.__originalSetViewData;
 			await app.plugins.disablePlugin('interface-toolkit');
 			const off = count();
+			const restored = proto.setViewData === window.__originalSetViewData;
 			await app.plugins.enablePlugin('interface-toolkit');
 			await settle();
-			return { start, cycled, off };`);
+			return { start, cycled, off, hooked, restored };`);
 		check('plugin reloads do not add listeners', r.start === r.cycled, JSON.stringify(r));
 		check('disabling the plugin removes its listeners', r.off !== r.start, JSON.stringify(r));
+		check("disabling the plugin puts Obsidian's own setViewData back", r.hooked && r.restored, JSON.stringify(r));
 
 		r = await step(`
 			const plugin = app.plugins.plugins['interface-toolkit'];
@@ -178,6 +189,77 @@ export async function run({ binary, check, mobile }) {
 		check('disabling the feature removes its listeners', r.off < r.on, JSON.stringify(r));
 		check('with the feature disabled a note opens expanded', r.e.collapsed === false, JSON.stringify(r.e));
 		check('re-enabling the feature folds open notes it has not handled', r.after.collapsed, JSON.stringify(r.after));
+
+		// Another plugin wraps setViewData after this one; turning the feature
+		// off must leave that wrapper working and stop folding.
+		r = await step(`
+			const plugin = app.plugins.plugins['interface-toolkit'];
+			const proto = Object.getPrototypeOf(app.workspace.getLeavesOfType('markdown').find((l) => l.view.file).view);
+			const beneath = proto.setViewData;
+			let calls = 0;
+			const other = function (data, clear) { calls++; return beneath.call(this, data, clear); };
+			proto.setViewData = other;
+			plugin.settings.propertiesFold.enabled = false;
+			await plugin.saveSettings();
+			plugin.applyModules();
+			const leaf = app.workspace.getLeaf('tab');
+			await leaf.openFile(app.vault.getFileByPath('J.md'));
+			await settle();
+			const result = { otherKept: proto.setViewData === other, otherCalled: calls > 0, j: state(leaf) };
+			proto.setViewData = beneath;
+			plugin.settings.propertiesFold.enabled = true;
+			await plugin.saveSettings();
+			plugin.applyModules();
+			await settle();
+			return result;`);
+		check("another plugin's later wrapper keeps working after the feature is turned off", r.otherKept && r.otherCalled, JSON.stringify(r));
+		check('the turned-off hook no longer folds', r.j.collapsed === false, JSON.stringify(r.j));
+
+		// No flash. Two records while a never-opened note opens:
+		// - loaded: whether the Properties are already folded when Obsidian's
+		//   setViewData call returns, the point after which the note can be
+		//   drawn. A test wrapper outside the module's hook reads it, so this is
+		//   deterministic.
+		// - frames: on every animation frame, whether the Properties are on
+		//   screen and expanded (E), folded (F) or not shown yet (.). Whether a
+		//   late fold shows as an E frame depends on timing, so this alone
+		//   would not catch a regression.
+		const frames = (open, path) =>
+			step(`
+				const proto = Object.getPrototypeOf(app.workspace.getLeavesOfType('markdown').find((l) => l.view.file).view);
+				const beneath = proto.setViewData;
+				const loaded = [];
+				proto.setViewData = function (data, clear) {
+					const result = beneath.call(this, data, clear);
+					if (clear && this.file?.path === ${JSON.stringify(path)}) loaded.push(this.metadataEditor.collapsed ? 'F' : 'E');
+					return result;
+				};
+				const frames = [];
+				let running = true;
+				const tick = () => {
+					if (!running) return;
+					const editor = leafFor(${JSON.stringify(path)})?.view.metadataEditor;
+					frames.push(editor && editor.containerEl.isConnected && editor.containerEl.offsetHeight > 0 ? (editor.collapsed ? 'F' : 'E') : '.');
+					requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+				try {
+					${open}
+					await settle(700);
+				} finally {
+					running = false;
+					proto.setViewData = beneath;
+				}
+				return { loaded: loaded.join(''), frames: frames.join('') };`);
+		const neverExpanded = (x) => x.loaded === 'F' && x.frames.includes('F') && !x.frames.includes('E');
+		r = await frames(`await app.workspace.getLeaf(false).openFile(app.vault.getFileByPath('G.md'));`, 'G.md');
+		check('a note opened in the same tab is folded before it can be drawn', neverExpanded(r), JSON.stringify(r));
+		r = await frames(`await app.workspace.getLeaf('tab').openFile(app.vault.getFileByPath('I.md'), { state: { mode: 'preview' } });`, 'I.md');
+		check('a note opened in reading view is folded before it can be drawn', neverExpanded(r), JSON.stringify(r));
+		if (!mobile) {
+			r = await frames(`await app.workspace.getLeaf('split').openFile(app.vault.getFileByPath('H.md'));`, 'H.md');
+			check('a note opened in a split is folded before it can be drawn', neverExpanded(r), JSON.stringify(r));
+		}
 
 		await app.evaluate('await app.workspace.saveLayout(); return true;');
 		const errors = app.logs.filter((l) => /error|exception/i.test(l));

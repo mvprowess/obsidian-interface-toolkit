@@ -37,9 +37,17 @@ The settings live in the plugin's `data.json`. `normalizeSettings()` (`src/setti
 
 ### Properties folding mechanism
 
-The module listens to the workspace `file-open` and `layout-change` events. Each reaction walks the open Markdown tabs and compares each `MarkdownView` with the `TFile` it was last handled for (a `WeakMap`, so closed tabs are not retained). Tabs Obsidian has not loaded yet (deferred background tabs) are skipped and handled when they load.
+Folding happens where Obsidian loads a note into a view. The module wraps `MarkdownView.prototype.setViewData(data, clear)` - public `TextFileView` API, where `clear` means a different file is being loaded.
 
-Obsidian restores a note's saved fold state at the end of opening it, which would undo a fold applied while the tab is still opening. Such a tab is skipped and re-checked after 50 ms, for at most 5 seconds; this timer exists only while a tab is opening and is cleared on unload. There is no polling otherwise and no `MutationObserver`.
+After Obsidian's own implementation has run and applied the note's saved fold state, in the same synchronous call, the module folds the Properties. Nothing is drawn in between, so a note never shows its Properties expanded before they fold, which a fold applied from a later workspace event would.
+
+The module compares each `MarkdownView` with the `TFile` it was last handled for (a `WeakMap`, so closed tabs are not retained). Loading the same file into a view again, as when Obsidian rebuilds a view, does not refold.
+
+The workspace `file-open` and `layout-change` events remain as a fallback: each walks the open Markdown tabs and handles any view whose file it has not handled yet.
+
+That covers notes already open when the module starts and any Obsidian release where the wrap cannot be installed. Tabs Obsidian has not loaded yet (deferred background tabs) are skipped and handled when they load.
+
+A tab that is still opening its note is re-checked after 50 ms, for at most 5 seconds, because Obsidian applies the saved fold state at the end of opening; the timer is cleared on unload. There is no polling otherwise and no `MutationObserver`.
 
 ### Properties folding internals
 
@@ -52,6 +60,12 @@ Obsidian has no public API for folding Properties. `src/modules/properties-fold/
 | `WorkspaceLeaf.working`                     | Detecting a tab that is still opening its file                           |
 
 Each accessor checks the shape it needs. On an Obsidian release where the shape differs, Properties are simply not folded; nothing throws.
+
+The same file holds the `setViewData` wrap, the only place the plugin wraps Obsidian code:
+
+- Obsidian's implementation always runs first, with the same arguments; the module only acts afterwards, and an error in its fold is contained.
+- Unloading the module removes the wrap. If another plugin wrapped the method after this one, removing it would drop that plugin's wrapper too, so the wrap stays in place as a pass-through instead and does nothing.
+- If the method is missing, no wrap is installed and folding falls back to the workspace events.
 
 Because the plugin folds with Obsidian's non-recording call, it never changes Obsidian's own per-note fold memory: a fold applied by the plugin is not saved, while a fold or expansion made by hand is saved by Obsidian as usual.
 
