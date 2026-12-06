@@ -9,6 +9,8 @@
   - [ ] Check again that the `id` `interface-toolkit` and the name Interface Toolkit are not taken in `community-plugins.json`.
   - [ ] Settle `minAppVersion` (see Unverified), since the directory offers each version only to Obsidian releases at or above it.
   - [ ] Be ready to explain the undocumented internals the plugin uses (see `docs/ARCHITECTURE.md`); reviewers may ask about them.
+  - [ ] Add artwork: a logo for the README header and a GitHub social preview image. The manifest has no icon field, so the plugin's page in Obsidian shows the README.
+  - [ ] Polish the README for that page: screenshots or a short recording of folding and banners, and a review of the wording.
 
 ## 🔍 Unverified
 
